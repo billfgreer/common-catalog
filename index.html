@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Common Catalog</title>
-<meta name="claude:search" content="Common Catalog, a browsable library of satellite images, with a world map, a thumbnail gallery and plain-language details for each image. Filter by campaign, date, cloud cover and processing level, open a large preview and find where the original files are stored. Black-and-white print style with cyan, magenta and yellow accents, like an image catalog or archive browser.">
+<meta name="claude:search" content="Common Catalog, an interactive map and library of satellite images. Explore image footprints on a world map, open any image at full resolution and pan and zoom across it, filter by campaign, date, cloud cover and image type, and read plain-language details for each image. Black-and-white print style with cyan, magenta and yellow accents, like an imagery catalog or Earth observation data portal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <style>
-:root{color-scheme:light dark;--paper:light-dark(#fff,#0b0b0b);--sand:light-dark(#f2f2f2,#161616);--ink:light-dark(#000,#fff);--body:light-dark(#333,#d6d6d6);--mute:light-dark(#595959,#a8a8a8);--line:light-dark(#d4d4d4,#333);--soft:light-dark(#e2e2e2,#262626);--land:light-dark(#dcdcdc,#2a2a2a);--cyan:#00fcfa;--mag:#ff1dff;--yel:#ffff00}
+:root{color-scheme:light dark;--paper:light-dark(#fff,#0b0b0b);--sand:light-dark(#f2f2f2,#161616);--ink:light-dark(#000,#fff);--body:light-dark(#333,#d6d6d6);--mute:light-dark(#595959,#a8a8a8);--line:light-dark(#d4d4d4,#333);--soft:light-dark(#e2e2e2,#262626);--cyan:#00fcfa;--mag:#ff1dff;--yel:#ffff00}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px}
+html{scroll-padding-top:90px}
 body{margin:0;background:var(--paper);color:var(--body);font:16px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
 h1,h2,h3{color:var(--ink);margin:0;font-weight:900;letter-spacing:-.02em;line-height:1}
 .mono{font-family:"Space Mono",ui-monospace,monospace;font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:12px}
-.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.wrap{max-width:1400px;margin:0 auto;padding-inline:max(3vw,16px)}
 button,select,input{font:inherit;font-size:16px;color:var(--ink)}
 :focus-visible{outline:3px solid var(--mag);outline-offset:2px}
 .cmy{display:flex;height:10px}.cmy i{flex:1}.cmy i:nth-child(1){background:var(--cyan)}.cmy i:nth-child(2){background:var(--mag)}.cmy i:nth-child(3){background:var(--yel)}
@@ -26,171 +27,189 @@ button,select,input{font:inherit;font-size:16px;color:var(--ink)}
 <body>
 
 <style>
-header{padding-block:28px 24px}
-.logo{display:block;height:44px;width:auto}
-.logo.w{display:none}
+header{padding-block:24px 20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px 40px;align-items:end}
+@media(max-width:860px){header{grid-template-columns:1fr}}
+.logo{display:block;height:40px;width:auto}.logo.w{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .logo.b{display:none}:root:not([data-theme=light]) .logo.w{display:block}}
 :root[data-theme=dark] .logo.b{display:none}:root[data-theme=dark] .logo.w{display:block}
-.rule{height:4px;background:var(--ink);max-width:640px;margin:14px 0 26px}
-.eye{color:var(--ink);margin-bottom:14px}.eye b{color:var(--mag);margin-right:10px}
-h1{font-size:clamp(38px,7vw,72px);text-transform:uppercase;line-height:.94}
+.rule{height:4px;background:var(--ink);max-width:560px;margin:12px 0 20px}
+.eye{color:var(--ink);margin-bottom:12px}.eye b{color:var(--mag);margin-right:10px}
+h1{font-size:clamp(40px,5.5vw,68px);text-transform:uppercase;line-height:.92}
 h1 span{display:inline-block;background:var(--yel);color:#000;padding:0 10px 0 14px;margin-left:-14px}
-.lede{max-width:60ch;margin:18px 0 0;font-size:17px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;margin-top:28px;border-top:2px solid var(--ink)}
-.stats div{padding:14px 16px 4px 0}
-.stats strong{display:block;font-size:clamp(28px,4vw,40px);font-weight:900;color:var(--ink);line-height:1.05}
-.stats span{color:var(--mute)}
+.lede{max-width:58ch;margin:0 0 14px;font-size:17px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink)}
+.stats div{padding:10px 12px 0 0}
+.stats strong{display:block;white-space:nowrap;font-size:clamp(22px,2.4vw,32px);font-weight:900;color:var(--ink);line-height:1.05}
+.stats span{color:var(--mute);font-size:14px}
 </style>
 <header class="wrap">
-  <img class="logo b" src="logo.svg" alt="Common Space">
-  <img class="logo w" src="logo-white.svg" alt="Common Space">
-  <div class="rule"></div>
-  <div class="eye mono"><b>///</b>Satellite imagery · Satellogic × Common Space</div>
-  <h1>Common<br><span>Catalog</span></h1>
-  <p class="lede">Every satellite image Common Space has tasked from Satellogic for humanitarian work, in one place. Click a dot on the map or any picture below to see where and when it was taken, how clear it is and where the original files live.</p>
-  <div class="stats" id="stats"></div>
+  <div>
+    <img class="logo b" src="logo.svg" alt="Common Space">
+    <img class="logo w" src="logo-white.svg" alt="Common Space">
+    <div class="rule"></div>
+    <div class="eye mono"><b>///</b>Satellite imagery · Satellogic × Common Space</div>
+    <h1>Common<br><span>Catalog</span></h1>
+  </div>
+  <div>
+    <p class="lede">Every satellite image Common Space has tasked from Satellogic for humanitarian work. Pick an image to see it at full resolution on the map, then pan and zoom right down to individual cars and rooftops.</p>
+    <div class="stats" id="stats"></div>
+  </div>
 </header>
 <div class="cmy" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <style>
-.mapband{background:var(--sand);padding-block:18px 10px}
-#map{display:block;width:100%;height:auto;touch-action:manipulation}
-#map .land{fill:var(--land)}
-#map .grat{fill:none;stroke:var(--soft);stroke-width:.6}
-#map .pin{cursor:pointer}
-#map .pin circle{fill:var(--cyan);stroke:var(--ink);stroke-width:2}
-#map .pin.on circle{fill:var(--yel)}
-#map .pin.dim{opacity:.18}
-#map .pin text{font:700 12px "Space Mono",monospace;fill:#000;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-#map .pin:hover circle,#map .pin:focus circle{fill:var(--yel)}
-#map .lbl{font:700 12px Archivo,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--sand);stroke-width:4px;pointer-events:none}
-.maphint{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:14px;padding-top:6px}
-#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--paper);padding:6px 10px;font-size:14px;font-weight:600;display:none;z-index:5;max-width:260px}
-</style>
-<section class="mapband" aria-label="Map of all images">
-  <div class="wrap">
-    <svg id="map" role="img" aria-label="World map with a dot for each place imaged"></svg>
-    <div class="maphint"><span>Each dot is a place. The number is how many images were taken there.</span><span>Imagery: Satellogic</span></div>
-  </div>
-</section>
-<div id="tip"></div>
-
-<style>
-.controls{position:sticky;top:0;z-index:3;background:var(--paper);border-bottom:2px solid var(--ink);padding-block:14px}
-.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}
-.f{display:flex;flex-direction:column;gap:4px;flex:1 1 170px}
-.f label{font-size:13px;font-weight:700;color:var(--ink)}
+.controls{z-index:6;background:var(--paper);border-bottom:2px solid var(--ink);padding-block:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}
+.f{display:flex;flex-direction:column;gap:3px;flex:1 1 150px}
+.f label,.f>span{font-size:13px;font-weight:700;color:var(--ink)}
 select,input[type=search]{height:44px;border:2px solid var(--ink);background:var(--paper);border-radius:0;padding:0 10px;width:100%}
 input[type=range]{width:100%;height:44px;accent-color:var(--ink)}
 .seg{display:flex;border:2px solid var(--ink);height:44px}
-.seg button{flex:1;border:0;background:var(--paper);padding:0 12px;cursor:pointer;font-weight:600;white-space:nowrap}
+.seg button{flex:1;border:0;background:var(--paper);padding:0 10px;cursor:pointer;font-weight:600;white-space:nowrap}
 .seg button+button{border-left:2px solid var(--ink)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.count{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;font-weight:600;color:var(--ink)}
-.chip{border:2px solid var(--ink);background:var(--yel);color:#000;padding:4px 10px;cursor:pointer;font-weight:700;font-size:14px;min-height:36px}
-.reset{border:0;background:none;text-decoration:underline;cursor:pointer;color:var(--ink);font-weight:600;min-height:36px}
+.count{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-weight:600;color:var(--ink);font-size:15px}
+@media(min-width:901px){.controls{position:sticky;top:0}}
+@media(max-width:900px){.row .f{flex-basis:calc(50% - 6px)!important}.row .f:first-child,.row .f:nth-child(6){flex-basis:100%!important}}
+.reset{border:0;background:none;text-decoration:underline;cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
 </style>
 <section class="controls" aria-label="Filters">
   <div class="wrap">
     <div class="row">
-      <div class="f" style="flex-basis:220px"><label for="q">Search places</label><input id="q" type="search" placeholder="e.g. Kenya, Khambat, Dhaka"></div>
-      <div class="f" style="flex-basis:240px"><label for="camp">Campaign</label><select id="camp"></select></div>
-      <div class="f"><label for="from">Taken between</label><select id="from"></select></div>
-      <div class="f"><label for="to">and</label><select id="to"></select></div>
+      <div class="f" style="flex-basis:200px"><label for="q">Search places</label><input id="q" type="search" placeholder="Kenya, Khambat, Dhaka…"></div>
+      <div class="f" style="flex-basis:230px"><label for="camp">Campaign</label><select id="camp"></select></div>
+      <div class="f"><label for="from">Taken from</label><select id="from"></select></div>
+      <div class="f"><label for="to">to</label><select id="to"></select></div>
       <div class="f"><label for="cloud">Cloud cover: <span id="cloudv">any</span></label><input id="cloud" type="range" min="5" max="100" step="5" value="100"></div>
-      <div class="f" style="flex-basis:290px"><span style="font-size:13px;font-weight:700;color:var(--ink)">Image type</span>
+      <div class="f" style="flex-basis:270px"><span>Image type</span>
         <div class="seg" id="lvl" role="group" aria-label="Image type"><button data-v="all" aria-pressed="true">All</button><button data-v="L1D" aria-pressed="false">Map-ready</button><button data-v="L1B" aria-pressed="false">Raw</button></div></div>
       <div class="f" style="flex-basis:150px"><label for="sort">Sort</label><select id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="clear">Clearest first</option><option value="place">Place A to Z</option></select></div>
     </div>
-    <div class="count"><span id="count"></span><span id="chips"></span><button class="reset" id="reset" hidden>Clear all filters</button></div>
+    <div class="count"><span id="count">Loading…</span><button class="reset" id="reset" hidden>Clear all filters</button></div>
   </div>
 </section>
 
 <style>
-.gallery{padding-block:28px 56px}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:22px}
+.explorer{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:clamp(520px,78vh,920px);border-bottom:2px solid var(--ink)}
+@media(max-width:900px){.explorer{grid-template-columns:1fr;height:auto}.explorer #map{height:62vh;min-height:420px}}
+#map{position:relative;background:var(--sand)}
+.panel{overflow:auto;border-left:2px solid var(--ink);background:var(--paper)}
+@media(max-width:900px){.panel{border-left:0;border-top:2px solid var(--ink)}}
+.pin{padding:20px}
+.pin h2{font-size:clamp(26px,3vw,34px);text-transform:uppercase;margin:4px 0 6px;line-height:1}
+.psub{color:var(--mute);margin:0 0 12px;font-size:15px}
+.nav{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.nav span{color:var(--mute)}
+.sq{min-width:44px;height:44px;border:2px solid var(--ink);background:var(--paper);cursor:pointer;font-weight:800;padding:0 12px}
+.sq.k{background:var(--ink);color:var(--paper)}
+.status{display:flex;gap:10px;align-items:center;background:var(--yel);color:#000;padding:10px 12px;font-weight:700;font-size:14px;margin-bottom:14px}
+.status.off{background:var(--sand);color:var(--ink);font-weight:600}
+.status i{width:10px;height:10px;border-radius:50%;background:#000;flex:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.acts button{flex:1 1 140px}
+.op{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.op input{flex:1;height:32px}
+.facts{margin:6px 0 0;border-top:2px solid var(--ink)}
+.facts div{display:grid;grid-template-columns:7.5em 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.facts dt{font-size:13px;font-weight:700;color:var(--mute);padding-top:2px}
+.facts dd{margin:0;font-weight:800;color:var(--ink);line-height:1.25}
+.facts small{display:block;font-weight:400;color:var(--body);font-size:14px;margin-top:2px}
+.raw img{width:100%;display:block;background:#111;cursor:zoom-in}
+.get{background:var(--sand);padding:14px;margin-top:16px}
+.get h3{font-size:16px;text-transform:uppercase;font-weight:800;margin-bottom:8px}
+.get p{margin:0 0 8px;font-size:14px}
+.get a{color:var(--ink);font-weight:700}
+.files{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:8px}
+.files td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.files td+td{text-align:right;white-space:nowrap;padding-left:10px;color:var(--mute)}
+.cp{display:flex;gap:6px;margin-top:6px}
+.cp code{flex:1;background:var(--paper);border:2px solid var(--ink);padding:6px 8px;font:12px/1.4 "Space Mono",monospace;overflow-wrap:anywhere}
+.cp button{border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;padding:0 12px;cursor:pointer;min-height:40px}
+details{margin-top:14px;border-top:2px solid var(--ink);padding-top:10px}
+summary{cursor:pointer;font-weight:800;color:var(--ink);min-height:32px}
+.tech{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin-top:8px}
+.tech dt{color:var(--mute)}.tech dd{margin:0;overflow-wrap:anywhere;font-family:"Space Mono",monospace;font-size:12px}
+.tech a{color:var(--ink)}
+.hint h2{font-size:28px;text-transform:uppercase;margin-bottom:10px}
+.hint ol{padding-left:20px;margin:0 0 16px}.hint li{margin-bottom:6px}
+.legend{display:flex;flex-direction:column;gap:8px;font-size:14px}
+.legend span{display:flex;gap:10px;align-items:center}
+.legend i{width:22px;height:14px;flex:none}
+.credit{font-size:13px;color:var(--mute);margin-top:14px}
+.maplibregl-ctrl-attrib{font-size:11px}
+.mtag{position:absolute;left:10px;top:10px;z-index:2;background:var(--ink);color:var(--paper);padding:4px 10px;font:700 12px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;pointer-events:none}
+</style>
+<section class="explorer" id="explorer" aria-label="Map explorer">
+  <div id="map" role="region" aria-label="Map of image footprints"><div class="mtag" id="mtag">Imagery: Satellogic</div></div>
+  <aside class="panel" id="panel" aria-live="polite">
+    <div class="pin hint" id="hint">
+      <h2>Pick an image</h2>
+      <ol>
+        <li>Click a numbered dot to zoom into a place.</li>
+        <li>Click an outline, or any picture in the gallery below, to open that image.</li>
+        <li>Map-ready images stream at full resolution. Zoom in as far as you like.</li>
+      </ol>
+      <div class="legend">
+        <span><i style="background:var(--cyan);border-radius:50%;width:14px;border:2px solid var(--ink)"></i>Places with images (number = how many)</span>
+        <span><i style="background:rgba(0,252,250,.25);border:2px solid var(--ink)"></i>Image outline</span>
+        <span><i style="border:3px solid var(--mag)"></i>Selected image</span>
+      </div>
+      <p class="credit">Basemap: OpenFreeMap, OpenMapTiles, OpenStreetMap contributors. Imagery: Satellogic.</p>
+    </div>
+    <div class="pin" id="det" hidden></div>
+  </aside>
+</section>
+
+<style>
+.gallery{padding-block:24px 48px}
+.gallery h2{font-size:26px;text-transform:uppercase;margin-bottom:16px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:20px}
 .card{display:flex;flex-direction:column;text-align:left;border:0;background:none;padding:0;cursor:pointer;color:inherit}
-.card .ph{position:relative;aspect-ratio:1;background:#111;overflow:hidden;outline:2px solid transparent}
+.card .ph{position:relative;aspect-ratio:1;background:#111;overflow:hidden;outline:3px solid transparent}
+.card.on .ph{outline-color:var(--mag)}
 .card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
 .card:hover img{transform:scale(1.04)}
 .card:hover .ph,.card:focus-visible .ph{outline-color:var(--ink)}
 .tag{position:absolute;left:0;top:0;background:var(--ink);color:var(--paper);padding:3px 8px;font:700 11px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase}
 .tag.raw{background:var(--mag);color:#000}
-.card h3{font-size:18px;font-weight:800;letter-spacing:-.01em;margin-top:10px;line-height:1.15}
-.card p{margin:4px 0 0;font-size:14px;color:var(--mute);line-height:1.4}
-.meter{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--ink);font-weight:600}
-.meter i{flex:0 0 60px;height:8px;background:var(--soft);position:relative}
+.tag.fr{left:auto;right:0;background:var(--yel);color:#000}
+.card h3{font-size:17px;font-weight:800;letter-spacing:-.01em;margin-top:9px;line-height:1.15}
+.card p{margin:3px 0 0;font-size:14px;color:var(--mute);line-height:1.4}
+.meter{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:13px;color:var(--ink);font-weight:600}
+.meter i{flex:0 0 56px;height:8px;background:var(--soft);position:relative}
 .meter i b{position:absolute;inset:0 auto 0 0;background:var(--ink)}
-.empty{grid-column:1/-1;padding:48px 0;font-size:18px;color:var(--ink)}
+.empty{grid-column:1/-1;padding:40px 0;font-size:18px;color:var(--ink)}
 </style>
 <main class="gallery wrap" aria-label="Images">
-  <div id="grid"><p class="empty" id="loading">Loading the library…</p></div>
+  <h2>All images</h2>
+  <div id="grid"><p class="empty" id="loading">Loading the catalog…</p></div>
 </main>
 
 <style>
-footer{border-top:4px solid var(--ink);padding-block:22px 28px;font-size:14px;color:var(--mute)}
-footer p{margin:0 0 6px;max-width:80ch}
-</style>
-<div class="cmy" aria-hidden="true"><i></i><i></i><i></i></div>
-<footer class="wrap">
-  <p><strong style="color:var(--ink)">Imagery: Satellogic.</strong> Pictures here are reduced-size previews. The full-resolution originals are licensed to Common Space; contact us before reusing them.</p>
-  <p>Original files are kept in Common Space's Amazon S3 storage under <code>satellogic/</code>, with a STAC catalog (<code>catalog.json</code>) describing every image.</p>
-</footer>
-
-<style>
-#det{position:fixed;inset:0;z-index:10;display:none;background:rgba(0,0,0,.55)}
-#det.open{display:block}
-.sheet{position:absolute;inset:0 0 0 auto;width:min(980px,100%);background:var(--paper);overflow:auto;border-left:4px solid var(--ink)}
-.shead{position:sticky;top:0;background:var(--paper);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px max(3vw,16px);border-bottom:2px solid var(--ink);z-index:1}
-.shead .nav{display:flex;gap:8px}
-.sq{min-width:44px;height:44px;border:2px solid var(--ink);background:var(--paper);cursor:pointer;font-weight:800;padding:0 12px}
-.sq.k{background:var(--ink);color:var(--paper)}
-.sbody{padding:20px max(3vw,16px) 40px}
-.hero{position:relative;background:#111;cursor:zoom-in;border:0;padding:0;display:block;width:100%}
-.hero img{display:block;width:100%;max-height:62vh;object-fit:contain}
-.hero span{position:absolute;right:0;bottom:0;background:var(--ink);color:var(--paper);padding:6px 10px;font-size:13px;font-weight:700}
-.dtitle{font-size:clamp(28px,4vw,40px);margin:22px 0 6px;text-transform:uppercase;line-height:1}
-.dsub{color:var(--mute);margin:0 0 20px}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));border-top:2px solid var(--ink)}
-.facts div{padding:12px 14px 14px 0;border-bottom:1px solid var(--line)}
-.facts dt{font-size:13px;font-weight:700;color:var(--mute)}
-.facts dd{margin:2px 0 0;font-size:20px;font-weight:800;color:var(--ink);line-height:1.2}
-.facts small{display:block;font-size:14px;font-weight:400;color:var(--body);margin-top:3px;line-height:1.4}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px;margin-top:28px}
-.two h3{font-size:20px;font-weight:800;margin-bottom:10px;text-transform:uppercase}
-#inset{width:100%;height:auto;background:var(--sand);display:block}
-#inset .land{fill:var(--land)}#inset .fp{fill:var(--yel);stroke:#000;stroke-width:2}#inset .ring{fill:none;stroke:var(--ink);stroke-width:2}
-.files{width:100%;border-collapse:collapse;font-size:14px}
-.files td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
-.files td+td{text-align:right;white-space:nowrap;padding-left:12px;color:var(--mute)}
-.files td small{display:block;color:var(--mute);font-size:12px;overflow-wrap:anywhere}
-.get{background:var(--sand);padding:16px;margin-top:14px}
-.get p{margin:0 0 10px;font-size:14px}
-.cp{display:flex;gap:8px;margin-top:8px;align-items:stretch}
-.cp code{flex:1;background:var(--paper);border:2px solid var(--ink);padding:8px 10px;font-size:13px;overflow-wrap:anywhere;font-family:"Space Mono",monospace}
-.cp button{border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;padding:0 14px;cursor:pointer;min-height:44px}
-.get a{color:var(--ink);font-weight:700}
-details{margin-top:24px;border-top:2px solid var(--ink);padding-top:12px}
-summary{cursor:pointer;font-weight:800;color:var(--ink);min-height:32px}
-.tech{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:14px;margin-top:10px}
-.tech dt{color:var(--mute)}.tech dd{margin:0;overflow-wrap:anywhere;font-family:"Space Mono",monospace;font-size:13px}
+footer{border-top:4px solid var(--ink);padding-block:20px 28px;font-size:14px;color:var(--mute)}
+footer p{margin:0 0 6px;max-width:90ch}
+footer a{color:var(--ink)}
 #lb{position:fixed;inset:0;z-index:20;background:#000;display:none;align-items:center;justify-content:center;cursor:zoom-out}
 #lb.open{display:flex}#lb img{max-width:100%;max-height:100%;object-fit:contain}
 #lb span{position:absolute;left:12px;bottom:12px;color:#fff;font-size:13px;font-weight:700}
 </style>
-<div id="det" aria-hidden="true">
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dtitle">
-    <div class="shead"><div class="nav"><button class="sq" id="prev" aria-label="Previous image">←</button><button class="sq" id="next" aria-label="Next image">→</button></div><span class="mono" id="dpos"></span><button class="sq k" id="close">Close</button></div>
-    <div class="sbody" id="dbody"></div>
-  </div>
-</div>
-<div id="lb" role="dialog" aria-label="Full-size preview"><img id="lbimg" alt=""><span>Imagery: Satellogic · click or press Esc to close</span></div>
+<div class="cmy" aria-hidden="true"><i></i><i></i><i></i></div>
+<footer class="wrap">
+  <p><strong style="color:var(--ink)">Imagery: Satellogic.</strong> Full-resolution imagery is licensed to Common Space; contact us before reusing it.</p>
+  <p>Built the cloud-native way: files in a bucket, no servers. A static <a href="#" id="catlink">STAC catalog</a> with stac-geoparquet indexes, Cloud-Optimized GeoTIFFs streamed straight into the browser with HTTP range requests, and an <a href="#" id="agentlink">AGENTS.md</a> guide for AI tools. Basemap © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors.</p>
+</footer>
+<div id="lb" role="dialog" aria-label="Preview"><img id="lbimg" alt=""><span>Imagery: Satellogic · click or press Esc to close</span></div>
 
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@geomatico/maplibre-cog-protocol@0.10.0/dist/index.js"></script>
 <script src="d3-array.min.js"></script>
 <script src="d3-geo.min.js"></script>
 <script>
 {
 const BUCKET='commonspace-160823835416-us-east-1-an', PREFIX='satellogic';
+const QS=new URLSearchParams(location.search);
+const CATALOG=QS.get('catalog')||`https://${BUCKET}.s3.us-east-1.amazonaws.com/${PREFIX}/catalog.json`;
+const BASEMAP=QS.get('basemap')||null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -198,170 +217,181 @@ const fmtDate=s=>{const d=new Date(s);return `${d.getUTCDate()} ${MON[d.getUTCMo
 const ym=s=>s.slice(0,7), ymLabel=k=>`${MON[+k.slice(5)-1]} ${k.slice(0,4)}`;
 const size=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?Math.round(b/1e6)+' MB':b>=1e3?Math.round(b/1e3)+' KB':b+' B';
 const hashOf=id=>'s-'+id.replace(/[^A-Za-z0-9]/g,'-');
-let S=[], land=null;
-const st={q:'',camp:'all',from:'',to:'',cloud:100,lvl:'all',sort:'new',at:null};
-
 const CN={'Dem. Rep. Congo':'DR Congo','W. Sahara':'Western Sahara'};
 const ctry=s=>CN[s.country]||s.country||'';
 const title=s=>s.place||(s.offshore?`Off ${ctry(s)}`:ctry(s))||s.campaign;
 const where=s=>{const c=ctry(s),p=s.place;if(!p)return s.offshore?`Off the coast of ${c}`:c;return p.includes(c)||p.includes(c.split(' ')[0])?p:`${p}, ${c}`};
 const cloudWord=c=>c<5?'Clear':c<20?'Mostly clear':c<50?'Partly cloudy':'Cloudy';
-const angleWord=a=>a<10?'Looking almost straight down':a<25?'Slight angle':'Steep angle, more lean on tall things';
+const angleWord=a=>a<10?'Looking almost straight down':a<25?'Slight angle':'Steep angle, tall things lean';
 const detailWord=g=>g<=0.75?'Cars, small buildings and roads are visible':'Buildings and roads are visible';
 const area=fp=>{const lat=fp[0][1]*Math.PI/180;let a=0;for(let i=0;i<fp.length-1;i++)a+=fp[i][0]*fp[i+1][1]-fp[i+1][0]*fp[i][1];return Math.abs(a/2)*111.32*111.32*Math.cos(lat)};
-const localTime=s=>{const d=new Date(s);let h=d.getUTCHours()+d.getUTCMinutes()/60+s_lon/15;h=(h+24)%24;return `${Math.floor(h)}:${String(Math.round((h%1)*60)).padStart(2,'0')}`};
-let s_lon=0, land50=null;
-const FILES=[[/_VISUAL_0\.tif$/,'Natural-color image','GeoTIFF, what the eye sees'],[/_TOA_0\.tif$/,'Analytic image, 4 bands','GeoTIFF with near-infrared, for analysis'],[/_CLOUD_0\.tif$/,'Cloud mask','GeoTIFF showing where clouds are'],[/_preview\.png$/,'Preview picture','PNG'],[/_thumbnail\.png$/,'Thumbnail','PNG'],[/_metadata_stac\.geojson$/,'Catalog record','STAC'],[/_metadata_iso\.xml$/,'Metadata','ISO 19115 XML'],[/_footprint\.kml$/,'Outline for Google Earth','KML'],[/_manifest\.txt$/,'Checksum list','Proves files are unaltered'],[/\.sig$/,'Checksum signature','Satellogic signature'],[/_solar_and_viewing_angles\.geojson$/,'Sun and camera angles','GeoJSON'],[/_toa_factors\.geojson$/,'Calibration factors','GeoJSON'],[/_VISUAL\.vrt\.ovr$/,'Zoom-out layers, natural color','Overview file'],[/_TOA\.vrt\.ovr$/,'Zoom-out layers, analytic','Overview file'],[/\.vrt\.ovr$/,'Zoom-out layers','Overview file'],[/\.vrt$/,'Image index','VRT, links the tiles']];
+const localTime=(s,lon)=>{const d=new Date(s);let h=(d.getUTCHours()+d.getUTCMinutes()/60+lon/15+24)%24;return `${Math.floor(h)}:${String(Math.round((h%1)*60)%60).padStart(2,'0')}`};
+const FILES=[[/cogs\/.*\.tif$/,'Natural color, cloud-optimized','COG, opens in QGIS or the browser'],[/_VISUAL_0\.tif$/,'Natural-color image','GeoTIFF, what the eye sees'],[/_TOA_0\.tif$/,'Analytic image, 4 bands','GeoTIFF with near-infrared, for analysis'],[/_CLOUD_0\.tif$/,'Cloud mask','GeoTIFF showing where clouds are'],[/_preview\.png$/,'Preview picture','PNG'],[/_thumbnail\.png$/,'Thumbnail','PNG'],[/_metadata_stac\.geojson$/,'Catalog record','STAC'],[/_metadata_iso\.xml$/,'Metadata','ISO 19115 XML'],[/_footprint\.kml$/,'Outline for Google Earth','KML'],[/_manifest\.txt$/,'Checksum list','Proves files are unaltered'],[/\.sig$/,'Checksum signature','Satellogic signature'],[/_solar_and_viewing_angles\.geojson$/,'Sun and camera angles','GeoJSON'],[/_toa_factors\.geojson$/,'Calibration factors','GeoJSON'],[/\.vrt$/,'Image index','VRT']];
 const fileName=p=>{for(const [r,n,d] of FILES)if(r.test(p))return [n,d];return [p.split('/').pop(),'']};
+
+let S=[], countries=null, map=null, mapReady=false, cur=null;
+const st={q:'',camp:'all',from:'',to:'',cloud:100,lvl:'all',sort:'new'};
 
 function filtered(){
   const q=st.q.trim().toLowerCase();
-  let r=S.filter(s=>(st.camp==='all'||s.col===st.camp)&&(st.lvl==='all'||s.level===st.lvl)&&s.cloud<=st.cloud&&(!st.from||ym(s.dt)>=st.from)&&(!st.to||ym(s.dt)<=st.to)&&(!st.at||st.at.includes(s.id))&&(!q||[s.place,s.country,ctry(s),s.campaign,s.topic].join(' ').toLowerCase().includes(q)));
+  const r=S.filter(s=>(st.camp==='all'||s.col===st.camp)&&(st.lvl==='all'||s.level===st.lvl)&&s.cloud<=st.cloud&&(!st.from||ym(s.dt)>=st.from)&&(!st.to||ym(s.dt)<=st.to)&&(!q||[s.place,s.country,ctry(s),s.campaign,s.topic].join(' ').toLowerCase().includes(q)));
   const by={new:(a,b)=>b.dt.localeCompare(a.dt),old:(a,b)=>a.dt.localeCompare(b.dt),clear:(a,b)=>a.cloud-b.cloud,place:(a,b)=>title(a).localeCompare(title(b))}[st.sort];
   return r.sort(by);
 }
 
 function renderStats(){
-  const camps=new Set(S.map(s=>s.col)), cset=new Set(S.map(s=>s.country)), bytes=S.reduce((t,s)=>t+s.files.reduce((u,f)=>u+f.size,0),0);
-  const dts=S.map(s=>s.dt).sort();
-  const items=[[S.length,'images'],[cset.size,'countries'],[camps.size,'campaigns'],[`${MON[+dts[0].slice(5,7)-1]} to ${MON[+dts.at(-1).slice(5,7)-1]}`,dts.at(-1).slice(0,4)],[size(bytes),'of original data']];
+  const camps=new Set(S.map(s=>s.col)), cset=new Set(S.map(s=>s.country)), bytes=S.reduce((t,s)=>t+s.files.reduce((u,f)=>u+(f.size||0),0),0);
+  const dts=S.map(s=>s.dt).sort(), full=S.filter(s=>s.cog).length;
+  const items=[[S.length,'images'],[full,'at full resolution'],[cset.size,'countries'],[camps.size,'campaigns'],[`${MON[+dts[0].slice(5,7)-1]}–${MON[+dts.at(-1).slice(5,7)-1]}`,dts.at(-1).slice(0,4)],[size(bytes),'of data']];
   $('#stats').innerHTML=items.map(([a,b])=>`<div><strong>${esc(a)}</strong><span>${esc(b)}</span></div>`).join('');
 }
-
 function renderControls(){
   const camps=[...new Map(S.map(s=>[s.col,s.campaign])).entries()].sort((a,b)=>a[0]==='unassigned'?1:b[0]==='unassigned'?-1:a[1].localeCompare(b[1]));
   $('#camp').innerHTML=`<option value="all">All campaigns</option>`+camps.map(([k,v])=>`<option value="${esc(k)}">${esc(v)} (${S.filter(s=>s.col===k).length})</option>`).join('');
   const months=[...new Set(S.map(s=>ym(s.dt)))].sort();
-  $('#from').innerHTML=`<option value="">Any time</option>`+months.map(m=>`<option value="${m}">${ymLabel(m)}</option>`).join('');
-  $('#to').innerHTML=`<option value="">Any time</option>`+months.map(m=>`<option value="${m}">${ymLabel(m)}</option>`).join('');
+  const opts=`<option value="">Any time</option>`+months.map(m=>`<option value="${m}">${ymLabel(m)}</option>`).join('');
+  $('#from').innerHTML=opts;$('#to').innerHTML=opts;
 }
-
 function renderGrid(){
   const r=filtered();
   $('#count').textContent=`${r.length} of ${S.length} images`;
-  const chips=[];
-  if(st.at)chips.push(`<button class="chip" data-x="at">Map: ${esc(st.atLabel)} ✕</button>`);
-  $('#chips').innerHTML=chips.join(' ');
-  const any=st.q||st.camp!=='all'||st.from||st.to||st.cloud<100||st.lvl!=='all'||st.at;
-  $('#reset').hidden=!any;
-  $('#grid').innerHTML=r.length?r.map(s=>`<button class="card" data-id="${esc(s.id)}">
-    <div class="ph"><img loading="lazy" src="${esc(s.thumb)}" alt="Satellite image of ${esc(title(s))}"><span class="tag ${s.level==='L1B'?'raw':''}">${s.level==='L1B'?'Raw':'Map-ready'}</span></div>
+  $('#reset').hidden=!(st.q||st.camp!=='all'||st.from||st.to||st.cloud<100||st.lvl!=='all');
+  $('#grid').innerHTML=r.length?r.map(s=>`<button class="card ${s.id===cur?'on':''}" data-id="${esc(s.id)}">
+    <div class="ph"><img loading="lazy" src="${esc(s.thumb)}" alt="Satellite image of ${esc(title(s))}"><span class="tag ${s.level==='L1B'?'raw':''}">${s.level==='L1B'?'Raw':'Map-ready'}</span>${s.cog?'<span class="tag fr">Full res</span>':''}</div>
     <h3>${esc(title(s))}</h3>
     <p>${esc(fmtDate(s.dt))} · ${esc(s.topic||s.campaign)}</p>
     <div class="meter"><i><b style="width:${Math.max(2,s.cloud)}%"></b></i>${esc(cloudWord(s.cloud))} (${s.cloud<1?'<1':Math.round(s.cloud)}% cloud)</div>
   </button>`).join(''):`<p class="empty">No images match these filters. Try widening the dates or cloud cover.</p>`;
-  drawMap(r);
+  updateMapData(r);
 }
 
-// ---- map
-let proj, pins=[];
-const svg=$('#map');
-function clusters(list){
-  const out=[];
-  for(const s of S){let c=out.find(k=>d3.geoDistance(k.c,s.c)<0.035);if(!c){c={c:s.c,ids:[],names:new Set()};out.push(c)}c.ids.push(s.id);c.names.add(title(s))}
-  return out;
+// ---------------- map
+const FP_ID=new Map();
+function fc(list){return {type:'FeatureCollection',features:list.map((s,i)=>{FP_ID.set(i,s.id);return {type:'Feature',id:i,properties:{id:s.id,name:title(s)},geometry:{type:'Polygon',coordinates:[s.fp]}}})}}
+function pts(list){return {type:'FeatureCollection',features:list.map(s=>({type:'Feature',properties:{id:s.id},geometry:{type:'Point',coordinates:s.c}}))}}
+function darkMode(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+function initMap(){
+  maplibregl.addProtocol('cog',MaplibreCOGProtocol.cogProtocol);
+  const style=BASEMAP==='none'?{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#eee'}}]}:`https://tiles.openfreemap.org/styles/${darkMode()?'dark':'positron'}`;
+  map=new maplibregl.Map({container:'map',style,center:[20,10],zoom:1.3,attributionControl:{compact:true},cooperativeGestures:matchMedia('(pointer: coarse)').matches});
+  const mro=new ResizeObserver(()=>map.resize());mro.observe($('#map'));
+  map.addControl(new maplibregl.NavigationControl({visualizePitch:false}),'top-right');
+  map.addControl(new maplibregl.FullscreenControl({container:$('#explorer')}),'top-right');
+  map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+  map.on('load',()=>{
+    map.addSource('fp',{type:'geojson',data:fc([])});
+    map.addSource('pts',{type:'geojson',data:pts([]),cluster:true,clusterRadius:40,clusterMaxZoom:9});
+    map.addLayer({id:'fp-fill',type:'fill',source:'fp',minzoom:6,paint:{'fill-color':'#00fcfa','fill-opacity':['case',['boolean',['feature-state','sel'],false],0,['boolean',['feature-state','hover'],false],.45,.22]}});
+    map.addLayer({id:'fp-line',type:'line',source:'fp',minzoom:6,paint:{'line-color':['case',['boolean',['feature-state','sel'],false],'#ff1dff','#000'],'line-width':['case',['boolean',['feature-state','sel'],false],4,1.5]}});
+    map.addLayer({id:'pt',type:'circle',source:'pts',maxzoom:10,paint:{'circle-color':'#00fcfa','circle-stroke-color':'#000','circle-stroke-width':2,'circle-radius':['case',['has','point_count'],['interpolate',['linear'],['get','point_count'],2,15,12,24],11]}});
+    map.addLayer({id:'pt-n',type:'symbol',source:'pts',maxzoom:10,layout:{'text-field':['to-string',['coalesce',['get','point_count'],1]],'text-size':12,'text-font':['Noto Sans Bold'],'text-allow-overlap':true},paint:{'text-color':'#000'}});
+    mapReady=true;updateMapData(filtered());if(cur)showOnMap(S.find(x=>x.id===cur));else fitAll();
+  });
+  map.on('click','pt',e=>{const f=e.features[0];if(f.properties.point_count){map.getSource('pts').getClusterExpansionZoom(f.properties.cluster_id).then(z=>map.easeTo({center:f.geometry.coordinates,zoom:Math.max(z,6)}))}else select(f.properties.id)});
+  map.on('click','fp-fill',e=>{const f=e.features[0];if(f)select(f.properties.id)});
+  let hov=null;
+  map.on('mousemove','fp-fill',e=>{map.getCanvas().style.cursor='pointer';const f=e.features[0];if(hov!==null&&hov!==f.id)map.setFeatureState({source:'fp',id:hov},{hover:false});hov=f.id;map.setFeatureState({source:'fp',id:hov},{hover:true})});
+  map.on('mouseleave','fp-fill',()=>{map.getCanvas().style.cursor='';if(hov!==null)map.setFeatureState({source:'fp',id:hov},{hover:false});hov=null});
+  for(const l of ['pt'])map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer'),map.on('mouseleave',l,()=>map.getCanvas().style.cursor='');
 }
-function drawMap(list){
-  if(!land)return;
-  const w=svg.clientWidth||900, h=Math.round(w*0.47);
-  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
-  proj=d3.geoEqualEarth().fitExtent([[4,4],[w-4,h-4]],{type:'Sphere'});
-  const path=d3.geoPath(proj), shown=new Set(list.map(s=>s.id));
-  pins=clusters();
-  const r=Math.max(8,Math.min(16,w/60));
-  svg.innerHTML=`<path class="grat" d="${path(d3.geoGraticule10())}"/><path class="land" d="${path(land)}"/>`+
-    pins.map((p,i)=>{const [x,y]=proj(p.c);const n=p.ids.filter(id=>shown.has(id)).length;const on=st.at&&st.at.join()===p.ids.join();
-      return `<g class="pin ${n?'':'dim'} ${on?'on':''}" data-i="${i}" tabindex="${n?0:-1}" role="button" aria-label="${esc([...p.names].join(', '))}: ${n} images" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="${r}"/><text>${n||p.ids.length}</text></g>`}).join('');
+let shown=[];
+function updateMapData(list){if(!mapReady)return;shown=list;FP_ID.clear();map.getSource('fp').setData(fc(list));map.getSource('pts').setData(pts(list));if(cur)markSel()}
+function fitAll(){if(!shown.length)return;const b=new maplibregl.LngLatBounds();shown.forEach(s=>b.extend(s.c));map.fitBounds(b,{padding:60,maxZoom:5,duration:0})}
+function markSel(){for(const [i,id] of FP_ID)map.setFeatureState({source:'fp',id:i},{sel:id===cur})}
+function bboxOf(s){const xs=s.fp.map(p=>p[0]),ys=s.fp.map(p=>p[1]);return [[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]]}
+function clearImagery(){for(const id of ['img-cog','img-prev'])if(map.getLayer(id))map.removeLayer(id);for(const id of ['img-cog','img-prev'])if(map.getSource(id))map.removeSource(id)}
+function showOnMap(s,fly=true){
+  if(!mapReady||!s)return;
+  clearImagery();markSel();
+  const before=map.getLayer('fp-line')?'fp-line':undefined, op=+($('#op')?.value??100)/100;
+  if(s.cog){
+    map.addSource('img-cog',{type:'raster',url:'cog://'+s.cog,tileSize:256});
+    map.addLayer({id:'img-cog',type:'raster',source:'img-cog',paint:{'raster-opacity':op,'raster-fade-duration':150}},before);
+  }else if(s.level==='L1D'&&s.preview){
+    const [[w,so],[e,n]]=bboxOf(s);
+    map.addSource('img-prev',{type:'image',url:s.preview,coordinates:[[w,n],[e,n],[e,so],[w,so]]});
+    map.addLayer({id:'img-prev',type:'raster',source:'img-prev',paint:{'raster-opacity':op}},before);
+  }
+  if(fly)map.fitBounds(bboxOf(s),{padding:{top:40,bottom:40,left:40,right:40},duration:900});
 }
-function pinAt(e){const g=e.target.closest('.pin');return g?pins[+g.dataset.i]:null}
-svg.addEventListener('pointermove',e=>{const p=pinAt(e),t=$('#tip');if(!p){t.style.display='none';return}t.textContent=[...p.names].join(' · ');t.style.display='block';t.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';t.style.top=e.clientY+14+'px'});
-svg.addEventListener('pointerleave',()=>$('#tip').style.display='none');
-const pick=p=>{if(!p)return;const same=st.at&&st.at.join()===p.ids.join();st.at=same?null:p.ids;st.atLabel=[...p.names].slice(0,2).join(', ');if(!same&&p.ids.length===1){st.at=null;openDet(p.ids[0])}renderGrid();if(st.at)$('.controls').scrollIntoView({behavior:'smooth'})};
-svg.addEventListener('click',e=>pick(pinAt(e)));
-svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(pinAt(e))}});
-const ro=new ResizeObserver(()=>drawMap(filtered()));ro.observe(svg);
 
-// ---- detail
-let cur=null;
-function openDet(id,push=true){
-  const s=S.find(x=>x.id===id);if(!s)return;cur=id;s_lon=s.c[0];
+// ---------------- detail panel
+function select(id,push=true){
+  const s=S.find(x=>x.id===id);if(!s)return;cur=id;
   const list=filtered(),i=list.findIndex(x=>x.id===id);
-  $('#dpos').textContent=i>=0?`${i+1} / ${list.length}`:'';
-  const total=s.files.reduce((t,f)=>t+f.size,0), key=`${PREFIX}/${s.col}/${s.id}/`;
+  const total=s.files.reduce((t,f)=>t+(f.size||0),0), key=`${PREFIX}/${s.col}/${s.id}/`;
   const s3=`s3://${BUCKET}/${key}`, con=`https://us-east-1.console.aws.amazon.com/s3/buckets/${BUCKET}?region=us-east-1&prefix=${encodeURIComponent(key)}`;
-  const files=[...s.files].sort((a,b)=>b.size-a.size);
-  $('#dbody').innerHTML=`
-  <button class="hero" id="hero"><img src="${esc(s.preview)}" alt="Satellite image of ${esc(title(s))}"><span>Click to enlarge</span></button>
-  <h2 class="dtitle" id="dtitle">${esc(title(s))}</h2>
-  <p class="dsub">${esc(where(s))}${s.topic?' · '+esc(s.topic):''} · ${esc(s.campaign)}</p>
-  <dl class="facts">
-    <div><dt>Taken</dt><dd>${esc(fmtDate(s.dt))}</dd><small>${esc(s.dt.slice(11,16))} UTC, about ${esc(localTime(s.dt))} local time</small></div>
-    <div><dt>Sky</dt><dd>${esc(cloudWord(s.cloud))}</dd><small>${s.cloud<1?'Less than 1':Math.round(s.cloud)}% of the image is cloud</small></div>
-    <div><dt>Detail</dt><dd>${Math.round(s.gsd*100)} cm per pixel</dd><small>${esc(detailWord(s.gsd))}</small></div>
-    <div><dt>Area covered</dt><dd>About ${Math.round(area(s.fp))} km²</dd><small>Centered at ${s.c[1].toFixed(3)}, ${s.c[0].toFixed(3)}</small></div>
-    <div><dt>Image type</dt><dd>${s.level==='L1D'?'Map-ready':'Raw'}</dd><small>${s.level==='L1D'?'Corrected and lined up with the map, ready for GIS':'Not yet lined up with the map; for specialists'}</small></div>
-    <div><dt>Camera angle</dt><dd>${Math.round(s.offNadir)}° off vertical</dd><small>${esc(angleWord(s.offNadir))}</small></div>
-    <div><dt>Sun height</dt><dd>${Math.round(s.sunEl)}° above horizon</dd><small>${s.sunEl>45?'High sun, short shadows':'Lower sun, longer shadows'}</small></div>
-    <div><dt>Satellite</dt><dd>${esc(String(s.sat||'').replace('newsat','NewSat '))}</dd><small>Satellogic ${esc(s.constellation||'')} ${esc(s.gen||'')}, colors: ${esc((s.bands||[]).join(', ').replace('nir','near-infrared'))}</small></div>
-  </dl>
-  <div class="two">
-    <div><h3>Where it is</h3><svg id="inset" role="img" aria-label="Map showing where this image was taken"></svg></div>
-    <div><h3>Get the original files</h3>
-      <table class="files"><tbody>${files.slice(0,6).map(f=>{const [n,d]=fileName(f.path);return `<tr><td>${esc(n)}<small>${esc(d)}</small></td><td>${f.size?esc(size(f.size)):''}</td></tr>`}).join('')}</tbody></table>
-      <p style="font-size:14px;margin:8px 0 0">${files.length} files, ${esc(size(total))} in total.</p>
-      <div class="get">
-        <p>Originals are in Common Space's Amazon S3 storage. Team members with an AWS login can open the folder directly. Partners: ask the Common Space team for a download link.</p>
-        <a href="${esc(con)}" target="_blank" rel="noopener">Open this folder in AWS ↗</a>
-        <div class="cp"><code id="s3p">${esc(s3)}</code><button data-copy="s3p">Copy</button></div>
-        <div class="cp"><code id="cli">aws s3 sync ${esc(s3)} ./${esc(s.id)}</code><button data-copy="cli">Copy</button></div>
-      </div>
+  const files=[...s.files].sort((a,b)=>(b.size||0)-(a.size||0));
+  const status=s.cog?`<div class="status"><i></i>Full resolution on the map. Zoom in to see detail.</div>`
+    :s.level==='L1B'?`<div class="status off">Raw image: it isn't lined up with the map yet, so it's shown as a picture below.</div>`
+    :`<div class="status off">Showing a preview on the map. The full-resolution version is being prepared.</div>`;
+  $('#det').innerHTML=`
+    <div class="nav"><button class="sq" id="prev" aria-label="Previous image">←</button><span class="mono">${i>=0?`${i+1} / ${list.length}`:''}</span><button class="sq" id="next" aria-label="Next image">→</button><button class="sq k" id="close">Close</button></div>
+    <h2 id="dtitle">${esc(title(s))}</h2>
+    <p class="psub">${esc(where(s))}${s.topic?' · '+esc(s.topic):''} · ${esc(s.campaign)}</p>
+    ${status}
+    ${s.level==='L1B'?`<div class="raw"><img id="rawimg" src="${esc(s.preview)}" alt="Raw satellite image of ${esc(title(s))}"></div>`:`
+    <div class="acts"><button class="sq" id="zoomto">Zoom to image</button><button class="sq" id="detail">Zoom to full detail</button></div>
+    <label class="op">Image opacity<input id="op" type="range" min="0" max="100" value="100"></label>`}
+    <dl class="facts">
+      <div><dt>Taken</dt><dd>${esc(fmtDate(s.dt))}<small>${esc(s.dt.slice(11,16))} UTC, about ${esc(localTime(s.dt,s.c[0]))} local time</small></dd></div>
+      <div><dt>Sky</dt><dd>${esc(cloudWord(s.cloud))}<small>${s.cloud<1?'Less than 1':Math.round(s.cloud)}% of the image is cloud</small></dd></div>
+      <div><dt>Detail</dt><dd>${Math.round(s.gsd*100)} cm per pixel<small>${esc(detailWord(s.gsd))}</small></dd></div>
+      <div><dt>Area</dt><dd>About ${Math.round(area(s.fp))} km²<small>Centered at ${s.c[1].toFixed(3)}, ${s.c[0].toFixed(3)}</small></dd></div>
+      <div><dt>Image type</dt><dd>${s.level==='L1D'?'Map-ready':'Raw'}<small>${s.level==='L1D'?'Corrected and lined up with the map':'Not yet lined up with the map; for specialists'}</small></dd></div>
+      <div><dt>Camera</dt><dd>${Math.round(s.offNadir)}° off vertical<small>${esc(angleWord(s.offNadir))}</small></dd></div>
+      <div><dt>Sun</dt><dd>${Math.round(s.sunEl)}° above horizon<small>${s.sunEl>45?'High sun, short shadows':'Lower sun, longer shadows'}</small></dd></div>
+      <div><dt>Satellite</dt><dd>${esc(String(s.sat||'').replace('newsat','NewSat '))}<small>Satellogic ${esc(s.constellation||'')} ${esc(s.gen||'')}; colors: ${esc((s.bands||[]).join(', ').replace('nir','near-infrared'))}</small></dd></div>
+    </dl>
+    <div class="get"><h3>Get the files</h3>
+      <table class="files"><tbody>${files.slice(0,5).map(f=>{const [n,d]=fileName(f.path);return `<tr><td>${esc(n)}<br><small style="color:var(--mute)">${esc(d)}</small></td><td>${f.size?esc(size(f.size)):''}</td></tr>`}).join('')}</tbody></table>
+      <p>${files.length} files, ${esc(size(total))} in total.${s.cog?` The cloud-optimized image is public: <a href="${esc(s.cog)}">download it</a> or paste the link into QGIS.`:''}</p>
+      <p>Satellogic's original files are private. Team members can <a href="${esc(con)}" target="_blank" rel="noopener">open them in AWS ↗</a>; partners, ask Common Space for access.</p>
+      <div class="cp"><code id="cli">aws s3 sync ${esc(s3)} ./${esc(s.id)}</code><button data-copy="cli">Copy</button></div>
     </div>
-  </div>
-  <details><summary>Technical details</summary>
-    <dl class="tech"><dt>Scene ID</dt><dd>${esc(s.id)}</dd><dt>Satellogic order</dt><dd>${esc(s.order)}</dd><dt>Product</dt><dd>${esc(s.product)} (${esc(s.level)})</dd><dt>Ground sample distance</dt><dd>${esc(s.gsd)} m</dd><dt>Cloud cover</dt><dd>${esc(s.cloud)}%</dd><dt>Off-nadir</dt><dd>${esc(s.offNadir)}°</dd><dt>Sun elevation</dt><dd>${esc(s.sunEl)}°</dd><dt>Projection</dt><dd>EPSG:${esc(s.epsg)}</dd><dt>Acquired (UTC)</dt><dd>${esc(s.dt)}</dd><dt>STAC item</dt><dd><a href="${esc(s.url)}" style="color:var(--ink)">${esc(s.url)}</a></dd><dt>All files</dt><dd>${files.map(f=>esc(f.path)).join('<br>')}</dd></dl>
-  </details>
-  <p style="font-size:13px;color:var(--mute);margin-top:18px">Imagery: Satellogic</p>`;
-  drawInset(s);
-  $('#det').classList.add('open');$('#det').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+    <details><summary>Technical details</summary>
+      <dl class="tech"><dt>Scene ID</dt><dd>${esc(s.id)}</dd><dt>Order</dt><dd>${esc(s.order)}</dd><dt>Product</dt><dd>${esc(s.product)} (${esc(s.level)})</dd><dt>GSD</dt><dd>${esc(s.gsd)} m</dd><dt>Cloud cover</dt><dd>${esc(s.cloud)}%</dd><dt>Off-nadir</dt><dd>${esc(s.offNadir)}°</dd><dt>Sun elevation</dt><dd>${esc(s.sunEl)}°</dd><dt>Native CRS</dt><dd>EPSG:${esc(s.epsg)}</dd><dt>Acquired</dt><dd>${esc(s.dt)}</dd><dt>STAC item</dt><dd><a href="${esc(s.url)}">${esc(s.url)}</a></dd>${s.cog?`<dt>COG</dt><dd><a href="${esc(s.cog)}">${esc(s.cog)}</a></dd>`:''}</dl>
+    </details>
+    <p class="credit">Imagery: Satellogic</p>`;
+  $('#hint').hidden=true;$('#det').hidden=false;$('#panel').scrollTop=0;
+  for(const c of document.querySelectorAll('.card'))c.classList.toggle('on',c.dataset.id===id);
+  showOnMap(s);
   if(push){try{history.replaceState(null,'','#'+hashOf(id))}catch(e){}}
-  $('.sheet').scrollTop=0;$('#close').focus();
 }
-function drawInset(s){
-  if(!land50){fetch('land50.json').then(r=>r.json()).then(j=>{land50=j;if(cur===s.id)drawInset(s)}).catch(()=>{})}
-  const el=$('#inset'),w=el.clientWidth||420,h=Math.round(w*.62);el.setAttribute('viewBox',`0 0 ${w} ${h}`);
-  const ring=d3.geoCircle().center(s.c).radius(6)();
-  const p=d3.geoMercator().fitExtent([[10,10],[w-10,h-10]],ring),path=d3.geoPath(p),[x,y]=p(s.c);
-  el.innerHTML=`<path class="land" d="${path(land50||land)}"/><circle class="ring" cx="${x}" cy="${y}" r="16"/><circle class="fp" cx="${x}" cy="${y}" r="6"/>`;
-}
-function closeDet(){$('#det').classList.remove('open');$('#det').setAttribute('aria-hidden','true');document.body.style.overflow='';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}const c=cur&&document.querySelector(`.card[data-id="${CSS.escape(cur)}"]`);cur=null;c&&c.focus()}
-function step(d){const l=filtered(),i=l.findIndex(x=>x.id===cur);if(i<0||!l.length)return;openDet(l[(i+d+l.length)%l.length].id)}
-$('#close').onclick=closeDet;$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
-$('#det').addEventListener('click',e=>{if(e.target.id==='det')closeDet();const h=e.target.closest('#hero');if(h){$('#lbimg').src=S.find(x=>x.id===cur).preview;$('#lb').classList.add('open')}
-  const b=e.target.closest('[data-copy]');if(b){const t=$('#'+b.dataset.copy).textContent;navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)},()=>{const r=document.createRange();r.selectNodeContents($('#'+b.dataset.copy));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Press ⌘C'})}});
+function closeDet(){cur=null;$('#det').hidden=true;$('#hint').hidden=false;if(mapReady){clearImagery();markSel()}for(const c of document.querySelectorAll('.card.on'))c.classList.remove('on');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+function step(d){const l=filtered(),i=l.findIndex(x=>x.id===cur);if(i<0||!l.length)return;select(l[(i+d+l.length)%l.length].id)}
+$('#panel').addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('#close'))return closeDet();
+  if(t.closest('#prev'))return step(-1);
+  if(t.closest('#next'))return step(1);
+  const s=S.find(x=>x.id===cur);
+  if(t.closest('#zoomto')&&s)return map.fitBounds(bboxOf(s),{padding:40});
+  if(t.closest('#detail')&&s)return map.easeTo({center:s.c,zoom:17.5});
+  if(t.closest('#rawimg')&&s){$('#lbimg').src=s.preview;$('#lb').classList.add('open');return}
+  const b=t.closest('[data-copy]');if(b){const el=$('#'+b.dataset.copy);navigator.clipboard.writeText(el.textContent).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)},()=>{const r=document.createRange();r.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Press ⌘C'})}
+});
+$('#panel').addEventListener('input',e=>{if(e.target.id==='op'&&mapReady){const v=+e.target.value/100;for(const id of ['img-cog','img-prev'])if(map.getLayer(id))map.setPaintProperty(id,'raster-opacity',v)}});
 $('#lb').onclick=()=>$('#lb').classList.remove('open');
-addEventListener('keydown',e=>{if($('#lb').classList.contains('open')){if(e.key==='Escape')$('#lb').classList.remove('open');return}if(!cur)return;if(e.key==='Escape')closeDet();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+addEventListener('keydown',e=>{if($('#lb').classList.contains('open')){if(e.key==='Escape')$('#lb').classList.remove('open');return}if(!cur||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='Escape')closeDet();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
 
-// ---- controls
-$('#grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openDet(c.dataset.id)});
+// ---------------- controls
+$('#grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c){select(c.dataset.id);const ctl=$('.controls'),stick=getComputedStyle(ctl).position==='sticky'?ctl.offsetHeight:0;scrollTo({top:$('#explorer').getBoundingClientRect().top+scrollY-stick,behavior:'smooth'})}});
 $('#q').addEventListener('input',e=>{st.q=e.target.value;renderGrid()});
-$('#camp').onchange=e=>{st.camp=e.target.value;renderGrid()};
+$('#camp').onchange=e=>{st.camp=e.target.value;renderGrid();if(mapReady)fitAll()};
 $('#from').onchange=e=>{st.from=e.target.value;renderGrid()};
 $('#to').onchange=e=>{st.to=e.target.value;renderGrid()};
 $('#sort').onchange=e=>{st.sort=e.target.value;renderGrid()};
 $('#cloud').oninput=e=>{st.cloud=+e.target.value;$('#cloudv').textContent=st.cloud>=100?'any':`up to ${st.cloud}%`;renderGrid()};
 $('#lvl').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.lvl=b.dataset.v;for(const x of $('#lvl').children)x.setAttribute('aria-pressed',x===b);renderGrid()};
-$('#chips').onclick=e=>{if(e.target.closest('[data-x=at]')){st.at=null;renderGrid()}};
-$('#reset').onclick=()=>{Object.assign(st,{q:'',camp:'all',from:'',to:'',cloud:100,lvl:'all',at:null});$('#q').value='';$('#camp').value='all';$('#from').value='';$('#to').value='';$('#cloud').value=100;$('#cloudv').textContent='any';for(const x of $('#lvl').children)x.setAttribute('aria-pressed',x.dataset.v==='all');renderGrid()};
-
-const fromHash=()=>{const h=location.hash.slice(1);if(!h.startsWith('s-')){if(cur)closeDet();return}const s=S.find(x=>hashOf(x.id)===h);if(s&&s.id!==cur)openDet(s.id,false)};
+$('#reset').onclick=()=>{Object.assign(st,{q:'',camp:'all',from:'',to:'',cloud:100,lvl:'all'});$('#q').value='';$('#camp').value='all';$('#from').value='';$('#to').value='';$('#cloud').value=100;$('#cloudv').textContent='any';for(const x of $('#lvl').children)x.setAttribute('aria-pressed',x.dataset.v==='all');renderGrid();if(mapReady)fitAll()};
+const fromHash=()=>{const h=location.hash.slice(1);if(!h.startsWith('s-'))return;const s=S.find(x=>hashOf(x.id)===h);if(s&&s.id!==cur)select(s.id,false)};
 addEventListener('hashchange',fromHash);
 
-// ---- load the live STAC catalog from S3
-const CATALOG=new URLSearchParams(location.search).get('catalog')||`https://${BUCKET}.s3.us-east-1.amazonaws.com/${PREFIX}/catalog.json`;
+// ---------------- load the live STAC catalog (files in a bucket, no API)
 const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(`${r.status} for ${u}`);return r.json()});
 const abs=(h,base)=>new URL(h,base).href;
 const strip=t=>t?String(t).replace(/^\d+\)\s*/,''):t;
-let countries=null;
 function whereIs(c){
   let hit=countries.find(k=>k.geometry&&d3.geoContains(k,c));if(hit)return [hit.properties.n,false];
   let best=1e9;for(const k of countries){if(!k.geometry)continue;const g=k.geometry,ps=g.type==='Polygon'?[g.coordinates]:g.coordinates;for(const p of ps)for(const pt of p[0]){const d=d3.geoDistance(c,pt);if(d<best){best=d;hit=k}}}
@@ -374,26 +404,29 @@ function toScene(it,url,col){
   if(aoi&&aoi.includes(' - '))[place,topic]=aoi.split(' - ');else if(aoi)place=aoi.replace(/ (AOI|POI)$/,'');
   if(place==='#3'||place==='POI #3')place=null;
   const [country,offshore]=whereIs(c);
-  const A=it.assets||{},files=Object.values(A).map(a=>({path:a.href,size:a['file:size']||0}));
+  const A=it.assets||{};
+  const files=Object.values(A).map(a=>({path:a.href,size:a['file:size']||0}));
   return {id:it.id,url,col:col.id,campaign:strip(p['commonspace:campaign'])||col.title||'Unassigned deliveries',place,topic,country,offshore,c,
     dt:p.datetime,cloud:p['eo:cloud_cover']??0,gsd:p.gsd,offNadir:p['view:off_nadir'],sunEl:p['view:sun_elevation'],sat:p['satl:sat_id'],gen:p['satl:satellite_generation'],
     constellation:p.constellation,product:p['satl:product_name'],level:p['processing:level']||(it.id.includes('_L1B_')?'L1B':'L1D'),order:p['satl:order_id'],epsg:p['proj:epsg'],
     bands:((A.analytic||{})['eo:bands']||[]).map(b=>b.common_name),fp:it.geometry.coordinates[0],files,
+    cog:A.cog?abs(A.cog.href,url):null,
     thumb:A.thumbnail?abs(A.thumbnail.href,url):'',preview:A.preview?abs(A.preview.href,url):(A.thumbnail?abs(A.thumbnail.href,url):'')};
 }
 async function load(){
   const say=t=>{const l=$('#loading');if(l)l.textContent=t};
-  say('Reading the catalog…');
-  const [cat,lnd,ctry]=await Promise.all([getJ(CATALOG),getJ('land.json'),getJ('countries.json')]);
-  land=lnd;countries=ctry.features;
+  const [cat,ctry]=await Promise.all([getJ(CATALOG),getJ('countries.json')]);
+  countries=ctry.features;
+  for(const l of cat.links||[]){if(/README/i.test(l.href))$('#catlink').href=abs(l.href,CATALOG);if(/AGENTS/i.test(l.href))$('#agentlink').href=abs(l.href,CATALOG)}
+  if($('#catlink').getAttribute('href')==='#')$('#catlink').href=CATALOG;
   const cols=await Promise.all(cat.links.filter(l=>l.rel==='child').map(async l=>{const u=abs(l.href,CATALOG);return {u,j:await getJ(u)}}));
   const jobs=cols.flatMap(({u,j})=>j.links.filter(l=>l.rel==='item').map(l=>({u:abs(l.href,u),col:j})));
   let done=0;say(`Loading ${jobs.length} images…`);
-  const out=await Promise.all(jobs.map(async({u,col})=>{const it=await getJ(u);done++;say(`Loading images… ${done} of ${jobs.length}`);return toScene(it,u,col)}));
-  S=out.sort((a,b)=>b.dt.localeCompare(a.dt));
-  renderStats();renderControls();renderGrid();fromHash();
+  S=(await Promise.all(jobs.map(async({u,col})=>{const it=await getJ(u);done++;say(`Loading images… ${done} of ${jobs.length}`);return toScene(it,u,col)}))).sort((a,b)=>b.dt.localeCompare(a.dt));
+  renderStats();renderControls();renderGrid();if(mapReady)fitAll();fromHash();
 }
-load().catch(err=>{$('#grid').innerHTML=`<p class="empty">The catalog couldn't load (${esc(err.message)}). Try reloading the page.</p>`});
+try{initMap()}catch(e){$('#map').innerHTML=`<p style="padding:20px">The map couldn't start (${esc(e.message)}).</p>`}
+load().catch(err=>{$('#grid').innerHTML=`<p class="empty">The catalog couldn't load (${esc(err.message)}). Try reloading the page.</p>`;$('#count').textContent=''});
 }
 </script>
 </body>
