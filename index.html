@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Common Catalog</title>
-<meta name="claude:search" content="Common Catalog, a search tool for satellite images. Filter by place, campaign, date, cloud cover and image type, browse results as a grid or on a map, then open any image full screen on a slippy map at full resolution with all of its metadata and downloads. White print style with black ink and cyan, magenta and yellow signal accents, like an Earth observation data portal.">
+<meta name="claude:search" content="Common Catalog, a search tool for satellite images. Filter by place, date, cloud cover and image type, browse results as a grid or on a map, then open any image full screen on a slippy map at full resolution with all of its metadata and downloads. White print style with black ink and cyan, magenta and yellow signal accents, like an Earth observation data portal.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -246,7 +250,6 @@ body.viewing{overflow:hidden}
     <div class="fhead"><div class="eyebrow">Find imagery</div><button class="btn sm" id="ftgl" aria-expanded="false" aria-controls="fbody">Filters</button></div>
     <div id="fbody">
     <div class="f"><label for="q">Search places</label><input id="q" type="search" placeholder="Kenya, Accra, Dhaka…" autocomplete="off"></div>
-    <div class="f"><label for="camp">Campaign</label><select id="camp"></select></div>
     <div class="f"><label for="ctry">Country</label><select id="ctry"></select></div>
     <div class="f"><span>Taken between</span><div class="two"><select id="from" aria-label="From month"></select><select id="to" aria-label="To month"></select></div></div>
     <div class="f"><label for="cloud">Cloud cover <em id="cloudv">Any</em></label><input id="cloud" type="range" min="5" max="100" step="5" value="100"></div>
@@ -274,7 +277,7 @@ body.viewing{overflow:hidden}
 
 <footer class="wrap">
   <p><strong style="color:var(--cs-ink)">Imagery: Satellogic.</strong> Full-resolution imagery is licensed to Common Space; contact us before reusing it.</p>
-  <p>Built in the open, the cloud-native way: files in a bucket, no servers. A static STAC 1.1 catalog following the Portolan spec, a GeoParquet index per campaign that this page searches in your browser, and Cloud-Optimized GeoTIFFs streamed into a MapLibre map with HTTP range requests. Basemap: OpenFreeMap vector tiles, © OpenMapTiles, OpenStreetMap contributors.</p>
+  <p>Built in the open, the cloud-native way: files in a bucket, no servers. A static STAC 1.1 catalog following the Portolan spec, a GeoParquet index per collection that this page searches in your browser, and Cloud-Optimized GeoTIFFs streamed into a MapLibre map with HTTP range requests. Basemap: OpenFreeMap vector tiles, © OpenMapTiles, OpenStreetMap contributors.</p>
 </footer>
 <div class="cmy" aria-hidden="true"><i></i><i></i><i></i></div>
 </div>
@@ -325,7 +328,7 @@ const size=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?Math.round(b/1e6)+' MB':b>=
 const hashOf=id=>'s-'+id.replace(/[^A-Za-z0-9]/g,'-');
 const CN={'Dem. Rep. Congo':'DR Congo','W. Sahara':'Western Sahara'};
 const ctry=s=>CN[s.country]||s.country||'';
-const title=s=>s.place||(s.offshore?`Off ${ctry(s)}`:ctry(s))||s.campaign;
+const title=s=>s.place||(s.offshore?`Off ${ctry(s)}`:ctry(s))||'Unnamed place';
 const where=s=>{const c=ctry(s),p=s.place;if(!p)return s.offshore?`Off the coast of ${c}`:c;return p.includes(c)||p.includes(c.split(' ')[0])?p:`${p}, ${c}`};
 const cloudWord=c=>c<5?'Clear':c<20?'Mostly clear':c<50?'Partly cloudy':'Cloudy';
 const angleWord=a=>a<10?'Looking almost straight down':a<25?'Slight angle':'Steep angle, tall things lean';
@@ -337,26 +340,24 @@ const fileName=p=>{for(const [r,n,d] of FILES)if(r.test(p))return [n,d];return [
 const isPublic=h=>/\/cogs\/|_thumbnail\.png$|_preview\.png$|\.json$/.test(h);
 
 let S=[], countries=null, cur=null, view='grid';
-const st={q:'',camp:'all',ctry:'all',from:'',to:'',cloud:100,gsd:99,lvl:'all',fr:false,sort:'new'};
+const st={q:'',ctry:'all',from:'',to:'',cloud:100,gsd:99,lvl:'all',fr:false,sort:'new'};
 
 function filtered(){
   const q=st.q.trim().toLowerCase();
-  const r=S.filter(s=>(st.camp==='all'||s.col===st.camp)&&(st.ctry==='all'||ctry(s)===st.ctry)&&(st.lvl==='all'||s.level===st.lvl)&&(!st.fr||s.cog)&&s.cloud<=st.cloud&&(s.gsd||1)<=st.gsd&&(!st.from||ym(s.dt)>=st.from)&&(!st.to||ym(s.dt)<=st.to)&&(!q||[s.place,s.country,ctry(s),s.campaign,s.topic,s.id].join(' ').toLowerCase().includes(q)));
+  const r=S.filter(s=>(st.ctry==='all'||ctry(s)===st.ctry)&&(st.lvl==='all'||s.level===st.lvl)&&(!st.fr||s.cog)&&s.cloud<=st.cloud&&(s.gsd||1)<=st.gsd&&(!st.from||ym(s.dt)>=st.from)&&(!st.to||ym(s.dt)<=st.to)&&(!q||[s.place,s.country,ctry(s),s.campaign,s.topic,s.id].join(' ').toLowerCase().includes(q)));
   const by={new:(a,b)=>b.dt.localeCompare(a.dt),old:(a,b)=>a.dt.localeCompare(b.dt),clear:(a,b)=>a.cloud-b.cloud,sharp:(a,b)=>a.gsd-b.gsd,place:(a,b)=>title(a).localeCompare(title(b))}[st.sort];
   return r.sort(by);
 }
-const isFiltered=()=>st.q||st.camp!=='all'||st.ctry!=='all'||st.from||st.to||st.cloud<100||st.gsd<99||st.lvl!=='all'||st.fr;
+const isFiltered=()=>st.q||st.ctry!=='all'||st.from||st.to||st.cloud<100||st.gsd<99||st.lvl!=='all'||st.fr;
 
 function renderStats(){
-  const camps=new Set(S.map(s=>s.col)), cset=new Set(S.map(s=>ctry(s))), bytes=S.reduce((t,s)=>t+s.files.reduce((u,f)=>u+(f.size||0),0),0);
+  const cset=new Set(S.map(s=>ctry(s))), bytes=S.reduce((t,s)=>t+s.files.reduce((u,f)=>u+(f.size||0),0),0);
   const dts=S.map(s=>s.dt).sort(), full=S.filter(s=>s.cog).length;
   const gb=(bytes/1e9).toFixed(1).split('.');
-  const items=[[S.length,'Images'],[full,'Full resolution'],[cset.size,'Countries'],[camps.size,'Campaigns'],[`${gb[0]}<b>.</b>${gb[1]} GB`,'Of data',true]];
+  const items=[[S.length,'Images'],[full,'Full resolution'],[cset.size,'Countries'],[`${gb[0]}<b>.</b>${gb[1]} GB`,'Of data',true]];
   $('#stats').innerHTML=items.map(([a,b,raw])=>`<div><strong>${raw?a:esc(a)}</strong><span>${esc(b)}</span></div>`).join('');
 }
 function renderControls(){
-  const camps=[...new Map(S.map(s=>[s.col,s.campaign])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
-  $('#camp').innerHTML=`<option value="all">All campaigns</option>`+camps.map(([k,v])=>`<option value="${esc(k)}">${esc(v)} (${S.filter(s=>s.col===k).length})</option>`).join('');
   const cs=[...new Set(S.map(ctry))].filter(Boolean).sort();
   $('#ctry').innerHTML=`<option value="all">All countries</option>`+cs.map(c=>`<option>${esc(c)}</option>`).join('');
   const months=[...new Set(S.map(s=>ym(s.dt)))].sort();
@@ -376,7 +377,7 @@ function renderResults(){
       <div class="chips">${s.cog?'<span class="chip fr">Full res</span>':''}<span class="chip ${s.level==='L1B'?'raw':''}"><i></i>${s.level==='L1B'?'Raw':'Map-ready'}</span></div></div>
     <div class="body">
       <h3>${esc(title(s))}</h3>
-      <p class="sub">${esc(fmtDate(s.dt))} · ${esc(s.topic||s.campaign)}</p>
+      <p class="sub">${esc(fmtDate(s.dt))} · ${esc(s.topic||(s.level==='L1D'?'Map-ready':'Raw'))}</p>
       <div class="dataline"><div><b>${Math.round(s.gsd*100)} cm</b><span>Detail</span></div><div><b>${pct(s.cloud)}</b><span>Cloud</span></div><div><b>${Math.round(area(s.fp))} km²</b><span>Area</span></div></div>
     </div>
   </button>`).join(''):`<div class="empty"><span class="eyebrow">No matches</span><strong>Nothing fits these filters</strong><button class="btn" onclick="document.getElementById('reset').click()">Clear filters <span class="go">&gt;&gt;</span></button></div>`;
@@ -482,7 +483,7 @@ function openViewer(s){
   placeMap('#vmapbox');
   const list=filtered(),i=list.findIndex(x=>x.id===s.id);
   $('#vtitle').textContent=title(s);
-  $('#vsub').textContent=`${fmtDate(s.dt)} · ${Math.round(s.gsd*100)} cm · ${s.cloud<1?'<1':Math.round(s.cloud)}% cloud · ${s.campaign}`;
+  $('#vsub').textContent=`${fmtDate(s.dt)} · ${Math.round(s.gsd*100)} cm · ${s.cloud<1?'<1':Math.round(s.cloud)}% cloud`;
   $('#vpos').textContent=i>=0?`${i+1} / ${list.length}`:'';
   $('#mtools').hidden=s.level==='L1B';
   renderPanel(s);
@@ -493,8 +494,7 @@ function step(d){const l=filtered(),i=l.findIndex(x=>x.id===cur);if(!l.length)re
 
 const secH=(n,t)=>`<div class="sec-h"><span class="n">${n}</span><h3>${t}</h3><hr></div>`;
 function renderPanel(s){
-  const total=s.files.reduce((t,f)=>t+(f.size||0),0), key=`${PREFIX}/${s.col}/${s.id}/`;
-  const s3=`s3://${BUCKET}/${key}`, con=`https://us-east-1.console.aws.amazon.com/s3/buckets/${BUCKET}?region=us-east-1&prefix=${encodeURIComponent(key)}`;
+  const total=s.files.reduce((t,f)=>t+(f.size||0),0);
   const cogF=s.files.find(f=>/\/cogs\//.test(f.href));
   const banner=s.cog?`<div class="banner live"><span class="label">/// Live</span><span>Streaming at full resolution. Zoom in until the readout says <b>Native detail</b>.</span></div>`
     :s.level==='L1B'?`<div class="banner warn"><span class="label">/// Raw</span><span>Not yet lined up with the map, so it's shown as a picture. The outline marks roughly where it is.</span></div>`
@@ -512,12 +512,12 @@ function renderPanel(s){
         <button class="btn" data-dl="footprint">Footprint <small>GeoJSON</small><span class="go">&gt;&gt;</span></button>
         ${s.preview?`<a class="btn" href="${esc(s.preview)}" download>Preview picture <small>PNG</small><span class="go">&gt;&gt;</span></a>`:''}
       </div>
-      <p class="note">${s.cog?'The full-res image is a Cloud-Optimized GeoTIFF in web mercator. It opens in QGIS, ArcGIS and Google Earth Pro, or paste its link into QGIS to stream it without downloading.':'Raw images have no web-ready version yet. Team members can get the originals below.'}</p>
+      <p class="note">${s.cog?'The full-res image is a Cloud-Optimized GeoTIFF in web mercator. It opens in QGIS, ArcGIS and Google Earth Pro, or paste its link into QGIS to stream it without downloading.':'Raw images have no web-ready version yet. Ask Common Space if you need the original files.'}</p>
     </div>
 
     <div class="sec">${secH('02','About this image')}
       <dl class="kv">
-        <div class="full"><dt>Place</dt><dd>${esc(where(s))}<small>${s.topic?esc(s.topic)+' · ':''}${esc(s.campaign)}</small></dd></div>
+        <div class="full"><dt>Place</dt><dd>${esc(where(s))}${s.topic?`<small>${esc(s.topic)}</small>`:''}</dd></div>
         <div><dt>Taken</dt><dd>${esc(fmtDate(s.dt))}<small>${esc(s.dt.slice(11,16))} UTC · ~${esc(localTime(s.dt,s.c[0]))} local</small></dd></div>
         <div><dt>Detail</dt><dd>${Math.round(s.gsd*100)} cm/px<small>${esc(detailWord(s.gsd))}</small></dd></div>
         <div><dt>Cloud</dt><dd>${s.cloud<1?'<1':Math.round(s.cloud)}%<small>${esc(cloudWord(s.cloud))}</small></dd></div>
@@ -531,8 +531,7 @@ function renderPanel(s){
 
     <details class="sec" open><summary>${secH('03',`Files · ${files.length} · ${esc(size(total))}`)}</summary>
       <table class="files"><thead><tr><th>File</th><th>Size</th></tr></thead><tbody>${files.map(f=>{const [n,d]=fileName(f.href);const pub=isPublic(f.href);return `<tr><td>${pub?`<a href="${esc(f.href)}" download>${esc(n)}</a>`:esc(n)}<small>${esc(d)}</small><span class="pub ${pub?'on':''}"><i></i>${pub?'Public':'Private'}</span></td><td>${f.size?esc(size(f.size)):'·'}</td></tr>`}).join('')}</tbody></table>
-      <p class="note">${pubN} of ${files.length} files are public. Satellogic's originals are private: team members can <a href="${esc(con)}" target="_blank" rel="noopener">open them in AWS</a> or copy them with this command; partners, ask Common Space for access.</p>
-      <div class="cp"><code id="cli">aws s3 sync ${esc(s3)} ./${esc(s.id)}</code><button class="btn sm k" data-copy="cli">Copy</button></div>
+      <p class="note">${pubN} of ${files.length} files are public. Satellogic's original files are kept private; ask Common Space if you need them for your work.</p>
     </details>
 
     <details class="sec" id="allmeta"><summary>${secH('04','All metadata')}</summary><p class="note label">Loading &gt;&gt;&gt;</p></details>
@@ -541,21 +540,26 @@ function renderPanel(s){
   loadMeta(s);
 }
 const itemCache=new Map();
-const getItem=s=>{if(!itemCache.has(s.url))itemCache.set(s.url,getJ(s.url));return itemCache.get(s.url)};
+// Governance: who tasked an image stays anonymous. Drop campaign, order and collection names
+// from the metadata we show or hand out.
+const PRIVATE_PROPS=/^(commonspace:campaign|satl:order_id|satl:outcome_id)$/;
+const publicItem=it=>{const o=structuredClone(it);delete o.collection;o.links=[];
+  o.properties=Object.fromEntries(Object.entries(o.properties||{}).filter(([k])=>!PRIVATE_PROPS.test(k)));return o};
+const getItem=s=>{if(!itemCache.has(s.url))itemCache.set(s.url,getJ(s.url).then(publicItem));return itemCache.get(s.url)};
 async function loadMeta(s){
   try{
     const it=await getItem(s);if(cur!==s.id)return;
     const val=v=>v&&typeof v==='object'?`<pre>${esc(JSON.stringify(v,null,1))}</pre>`:esc(v);
-    const rows=Object.entries({id:it.id,collection:it.collection,bbox:it.bbox,...it.properties}).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${val(v)}</dd>`).join('');
-    const n=Object.keys(it.properties||{}).length+3;
+    const rows=Object.entries({id:it.id,bbox:it.bbox,...it.properties}).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${val(v)}</dd>`).join('');
+    const n=Object.keys(it.properties||{}).length+2;
     $('#allmeta').innerHTML=`<summary>${secH('04',`All metadata · ${n} fields`)}</summary><dl class="meta">${rows}</dl>
-      <p class="note">STAC ${esc(it.stac_version)} · extensions: ${(it.stac_extensions||[]).map(u=>esc(u.replace(/^https:\/\/[^/]+\//,'').replace(/\/schema\.json$/,''))).join(', ')||'none'}. <a href="${esc(s.url)}" target="_blank" rel="noopener">Open the STAC item</a></p>`;
+      <p class="note">STAC ${esc(it.stac_version)} · extensions: ${(it.stac_extensions||[]).map(u=>esc(u.replace(/^https:\/\/[^/]+\//,'').replace(/\/schema\.json$/,''))).join(', ')||'none'}.</p>`;
   }catch(e){$('#allmeta').innerHTML=`<summary>${secH('04','All metadata')}</summary><p class="note">Couldn't load the metadata (${esc(e.message)}).</p>`}
 }
 function saveFile(name,obj,type='application/json'){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([typeof obj==='string'?obj:JSON.stringify(obj,null,2)],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
-const featureOf=s=>({type:'Feature',id:s.id,geometry:{type:'Polygon',coordinates:[s.fp]},properties:{id:s.id,title:title(s),place:where(s),campaign:s.campaign,datetime:s.dt,cloud_cover:s.cloud,gsd:s.gsd,level:s.level,off_nadir:s.offNadir,sun_elevation:s.sunEl,satellite:s.sat,order_id:s.order,stac_item:s.url,cog:s.cog,preview:s.preview,credit:'Imagery: Satellogic'}});
+const featureOf=s=>({type:'Feature',id:s.id,geometry:{type:'Polygon',coordinates:[s.fp]},properties:{id:s.id,title:title(s),place:where(s),datetime:s.dt,cloud_cover:s.cloud,gsd:s.gsd,level:s.level,off_nadir:s.offNadir,sun_elevation:s.sunEl,satellite:s.sat,cog:s.cog,preview:s.preview,credit:'Imagery: Satellogic'}});
 $('#vpanel').addEventListener('click',async e=>{
   const t=e.target, s=S.find(x=>x.id===cur);if(!s)return;
   const d=t.closest('[data-dl]');
@@ -582,7 +586,6 @@ addEventListener('keydown',e=>{
 $('#grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)open(c.dataset.id)});
 const on=(id,ev,fn)=>$(id).addEventListener(ev,e=>{fn(e.target);renderResults();if(view==='map')fitAll()});
 on('#q','input',t=>st.q=t.value);
-on('#camp','change',t=>st.camp=t.value);
 on('#ctry','change',t=>st.ctry=t.value);
 on('#from','change',t=>st.from=t.value);
 on('#to','change',t=>st.to=t.value);
@@ -590,14 +593,14 @@ on('#sort','change',t=>st.sort=t.value);
 on('#gsd','change',t=>{st.gsd=+t.value;$('#gsdv').textContent=st.gsd>=99?'Any':`≤ ${Math.round(st.gsd*100)} cm`});
 on('#cloud','input',t=>{st.cloud=+t.value;$('#cloudv').textContent=st.cloud>=100?'Any':`≤ ${st.cloud}%`});
 $('#ftgl').onclick=()=>{const o=$('.filters').classList.toggle('open');$('#ftgl').setAttribute('aria-expanded',o)};
-function ftglLabel(){const n=[st.q,st.camp!=='all',st.ctry!=='all',st.from,st.to,st.cloud<100,st.gsd<99,st.lvl!=='all',st.fr].filter(Boolean).length;$('#ftgl').textContent=n?`Filters · ${n}`:'Filters'}
+function ftglLabel(){const n=[st.q,st.ctry!=='all',st.from,st.to,st.cloud<100,st.gsd<99,st.lvl!=='all',st.fr].filter(Boolean).length;$('#ftgl').textContent=n?`Filters · ${n}`:'Filters'}
 $('#tgl').onclick=()=>{const w=$('#viewer').classList.toggle('wide');$('#tgl').setAttribute('aria-pressed',w);$('#tgl').textContent=w?'Show details':'Hide details'};
 on('#fr','change',t=>st.fr=t.checked);
 $('#lvl').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.lvl=b.dataset.v;for(const x of $('#lvl').children)x.setAttribute('aria-pressed',x===b);renderResults();if(view==='map')fitAll()};
 $('#view').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;for(const x of $('#view').children)x.setAttribute('aria-pressed',x===b);
   $('#grid').hidden=view!=='grid';$('#resmap').hidden=view!=='map';if(view==='map'){placeMap('#resmapbox');updateMapData(filtered());fitAll()}};
-$('#reset').onclick=()=>{Object.assign(st,{q:'',camp:'all',ctry:'all',from:'',to:'',cloud:100,gsd:99,lvl:'all',fr:false});
-  $('#q').value='';$('#camp').value='all';$('#ctry').value='all';$('#from').value='';$('#to').value='';$('#cloud').value=100;$('#cloudv').textContent='Any';$('#gsd').value='99';$('#gsdv').textContent='Any';$('#fr').checked=false;
+$('#reset').onclick=()=>{Object.assign(st,{q:'',ctry:'all',from:'',to:'',cloud:100,gsd:99,lvl:'all',fr:false});
+  $('#q').value='';$('#ctry').value='all';$('#from').value='';$('#to').value='';$('#cloud').value=100;$('#cloudv').textContent='Any';$('#gsd').value='99';$('#gsdv').textContent='Any';$('#fr').checked=false;
   for(const x of $('#lvl').children)x.setAttribute('aria-pressed',x.dataset.v==='all');renderResults();if(view==='map')fitAll()};
 $('#dlres').onclick=()=>{const r=filtered();saveFile(`common-catalog-${r.length}-images.geojson`,{type:'FeatureCollection',features:r.map(featureOf)},'application/geo+json')};
 addEventListener('hashchange',route);addEventListener('popstate',route);
@@ -622,9 +625,9 @@ function toScene(it,url,col){
   const files=Object.values(A).map(a=>({href:abs(a.href,url),size:a['file:size']||0}));
   // Full-res web-map image: the 'cog' asset, or any visual COG in web mercator
   const cogA=A.cog||Object.values(A).find(a=>(a.roles||[]).includes('visual')&&/cloud-optimized/.test(a.type||'')&&(a['proj:code']==='EPSG:3857'||a['proj:epsg']===3857));
-  return {id:it.id,url,col:col.id,campaign:strip(p['commonspace:campaign'])||col.title||'Unassigned deliveries',place,topic,country,offshore,c,
+  return {id:it.id,url,col:col.id,place,topic,country,offshore,c,
     dt:p.datetime,cloud:p['eo:cloud_cover']??0,gsd:p.gsd,offNadir:p['view:off_nadir'],sunEl:p['view:sun_elevation'],sat:p['satl:sat_id'],gen:p['satl:satellite_generation'],
-    constellation:p.constellation,level:p['processing:level']||(it.id.includes('_L1B_')?'L1B':'L1D'),order:p['satl:order_id'],
+    constellation:p.constellation,level:p['processing:level']||(it.id.includes('_L1B_')?'L1B':'L1D'),
     bands:((A.analytic||{})['eo:bands']||[]).map(b=>b.common_name),fp:it.geometry.coordinates[0],files,
     cog:cogA?abs(cogA.href,url):null,
     thumb:A.thumbnail?abs(A.thumbnail.href,url):'',preview:A.preview?abs(A.preview.href,url):(A.thumbnail?abs(A.thumbnail.href,url):'')};
