@@ -3,202 +3,309 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>Common Catalog</title>
-<meta name="claude:search" content="Common Catalog, an interactive map and library of satellite images. Explore image footprints on a world map, open any image at full resolution and pan and zoom across it, filter by campaign, date, cloud cover and image type, and read plain-language details for each image. Black-and-white print style with cyan, magenta and yellow accents, like an imagery catalog or Earth observation data portal.">
+<meta name="claude:search" content="Common Catalog, a search tool for satellite images. Filter by place, campaign, date, cloud cover and image type, browse results as a grid or on a map, then open any image full screen on a slippy map at full resolution with all of its metadata and downloads. White print style with black ink and cyan, magenta and yellow signal accents, like an Earth observation data portal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <style>
-:root{color-scheme:light dark;--paper:light-dark(#fff,#0b0b0b);--sand:light-dark(#f2f2f2,#161616);--ink:light-dark(#000,#fff);--body:light-dark(#333,#d6d6d6);--mute:light-dark(#595959,#a8a8a8);--line:light-dark(#d4d4d4,#333);--soft:light-dark(#e2e2e2,#262626);--cyan:#00fcfa;--mag:#ff1dff;--yel:#ffff00}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Common Space design language: white ground, black ink, CMY signal. Square, flat, hairlines. */
+:root{
+  --cs-ink:#000;--cs-white:#fff;--cs-cyan:#00FCFA;--cs-magenta:#FF1DFF;--cs-yellow:#FFFF00;
+  --cs-sand:#F2F2F2;--cs-line:#D4D4D4;--cs-line-soft:#E2E2E2;--cs-line-faint:#EFEFEF;--cs-mute:#666;--cs-mute-soft:#999;--cs-body:#333;
+  --font-display:"Archivo","Helvetica Neue",Arial,sans-serif;--font-mono:"Space Mono",ui-monospace,"SFMono-Regular",monospace;
+  --dur-fast:120ms;--ease-out:cubic-bezier(.2,.7,.2,1);--shadow-float:0 30px 80px -40px rgba(0,0,0,.35);
+  --dot-grid:radial-gradient(#E6E6E6 1.2px,transparent 1.4px) 0 0/22px 22px;
+}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:90px}
-body{margin:0;background:var(--paper);color:var(--body);font:16px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
-h1,h2,h3{color:var(--ink);margin:0;font-weight:900;letter-spacing:-.02em;line-height:1}
-.mono{font-family:"Space Mono",ui-monospace,monospace;font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:12px}
-.wrap{max-width:1400px;margin:0 auto;padding-inline:max(3vw,16px)}
-button,select,input{font:inherit;font-size:16px;color:var(--ink)}
-:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
-.cmy{display:flex;height:10px}.cmy i{flex:1}.cmy i:nth-child(1){background:var(--cyan)}.cmy i:nth-child(2){background:var(--mag)}.cmy i:nth-child(3){background:var(--yel)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cs-white);color:var(--cs-body);font:400 16px/1.6 var(--font-display);-webkit-font-smoothing:antialiased;overflow-x:clip}
+::selection{background:var(--cs-yellow);color:var(--cs-ink)}
+h1,h2,h3{margin:0;color:var(--cs-ink);font-family:var(--font-display);text-transform:uppercase;text-wrap:balance}
+p{margin:0}
+a{color:var(--cs-ink);text-decoration:underline;text-decoration-color:var(--cs-yellow);text-decoration-thickness:2px;text-underline-offset:3px;transition:text-decoration-thickness var(--dur-fast) var(--ease-out)}
+a:hover{text-decoration-thickness:4px}
+button,select,input{font:inherit;font-size:16px;color:var(--cs-ink)}
+:focus-visible{outline:2px solid var(--cs-ink);outline-offset:2px;box-shadow:0 0 0 6px var(--cs-yellow)}
+[hidden]{display:none!important}
+.label{font:700 11px/1.4 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cs-ink)}
+.mute{color:var(--cs-mute)}
+.eyebrow{font:700 11px/1.4 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cs-ink)}
+.eyebrow::before{content:"/// ";color:var(--cs-magenta)}
+.cmy{display:flex;height:12px;flex:none}.cmy i{flex:1}.cmy i:nth-child(1){background:var(--cs-cyan)}.cmy i:nth-child(2){background:var(--cs-magenta)}.cmy i:nth-child(3){background:var(--cs-yellow)}
+.wrap{max-width:1600px;margin:0 auto;padding-inline:max(2.5vw,16px)}
+
+/* buttons: mono uppercase, square; primary = ink with yellow >> */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 16px;border:1.5px solid var(--cs-ink);background:var(--cs-white);color:var(--cs-ink);font:700 12px/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out)}
+.btn:hover{background:var(--cs-ink);color:var(--cs-white)}
+.btn.k{background:var(--cs-ink);color:var(--cs-white)}
+.btn.k:hover{background:#1A1A1A}
+.btn .go{color:inherit;transition:transform var(--dur-fast) var(--ease-out)}
+.btn:hover .go{transform:translateX(3px)}
+.btn.k .go,.btn:not(.y):hover .go{color:var(--cs-yellow)}
+.btn.y{background:var(--cs-yellow);color:var(--cs-ink);border-color:var(--cs-ink)}
+.btn.y:hover{background:#E6E600;color:var(--cs-ink)}
+.btn.y .go{color:var(--cs-ink)}
+.btn:disabled{background:var(--cs-line);border-color:var(--cs-line);color:var(--cs-mute);cursor:not-allowed}
+.btn:disabled .go{display:none}
+.btn.sm{min-height:36px;padding:0 12px;font-size:11px}
+
+/* ---------------- header: compact so the imagery starts high */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:14px 12px;border-bottom:2px solid var(--cs-ink)}
+.logo{display:block;height:30px;width:auto}
+.nav{display:flex;gap:22px;flex-wrap:wrap}
+.nav a{font:700 11px/1 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;padding:6px 0;border-bottom:3px solid transparent}
+.nav a:hover{border-bottom-color:var(--cs-yellow)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 48px;align-items:end;padding-block:22px 20px}
+@media(max-width:980px){.hero{grid-template-columns:1fr}}
+.hero h1{font-weight:900;font-size:clamp(34px,4.4vw,56px);line-height:.95;letter-spacing:-.02em;margin:10px 0 10px}
+.hero h1 span{background:var(--cs-yellow);padding:0 8px;margin-left:-8px}
+.hero .lede{max-width:62ch;font-size:16px;color:var(--cs-body)}
+.stats{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--cs-line-soft)}
+.stats div{padding:10px 18px;border-right:1px solid var(--cs-line-soft)}
+.stats div:last-child{border-right:0}
+.stats strong{display:block;font:900 clamp(22px,2.2vw,30px)/1 var(--font-display);color:var(--cs-ink);letter-spacing:-.02em}
+.stats strong b{color:var(--cs-magenta)}
+.stats span{font:700 10px/1.6 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cs-mute)}
+
+/* ---------------- search: filters left, imagery right */
+.search{display:grid;grid-template-columns:290px minmax(0,1fr);border-top:2px solid var(--cs-ink)}
+@media(max-width:900px){.search{grid-template-columns:1fr}}
+.filters{padding:20px 22px 28px max(2.5vw,16px);border-right:1px solid var(--cs-line-soft);background:var(--cs-white)}
+@media(min-width:901px){.filters{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}}
+@media(max-width:900px){.filters{border-right:0;border-bottom:1px solid var(--cs-line-soft)}}
+.fhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.fhead .eyebrow{margin:0}
+#ftgl{display:none}
+@media(max-width:900px){#ftgl{display:inline-flex}.filters{padding:12px 16px}.fhead{margin-bottom:0}#fbody{display:none;padding-top:14px}.filters.open #fbody{display:block}.nav{gap:14px}.nav a{font-size:10px}.top{flex-wrap:wrap}.hero .lede{font-size:15px}}
+.f{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.f>label,.f>span{font:700 11px/1.4 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cs-ink);display:flex;justify-content:space-between;gap:8px}
+.f>label em,.f>span em{font-style:normal;color:var(--cs-mute)}
+.f .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+select,input[type=search]{height:44px;border:1.5px solid var(--cs-ink);background:var(--cs-white);border-radius:0;padding:0 12px;width:100%;font-size:15px}
+select{appearance:none;background:var(--cs-white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:30px}
+select:focus,input[type=search]:focus{outline:none;box-shadow:inset 0 -3px 0 var(--cs-yellow)}
+input::placeholder{color:var(--cs-mute-soft)}
+input[type=range]{width:100%;height:28px;accent-color:var(--cs-ink)}
+.seg{display:flex;border:1.5px solid var(--cs-ink);height:44px;background:var(--cs-white)}
+.seg button{flex:1;border:0;background:none;padding:0 4px;cursor:pointer;font:700 10px/1 var(--font-mono);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.seg button+button{border-left:1.5px solid var(--cs-ink)}
+.seg button:hover{background:var(--cs-sand)}
+.seg button[aria-pressed=true]{background:var(--cs-ink);color:var(--cs-white)}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--cs-ink);min-height:40px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--cs-ink);margin:0}
+.reset{border:0;background:none;cursor:pointer;color:var(--cs-ink);font:700 11px/1 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;min-height:36px;padding:0;text-decoration:underline;text-decoration-color:var(--cs-magenta);text-decoration-thickness:2px;text-underline-offset:4px}
+
+.results{padding:18px max(2.5vw,16px) 48px 22px;background:var(--cs-white)}
+.rbar{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--cs-line-soft)}
+.rbar .count{font:900 22px/1 var(--font-display);color:var(--cs-ink);text-transform:uppercase;letter-spacing:-.01em}
+.rbar .sum{display:block;margin-top:6px}
+.rbar .r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rbar select{width:auto;min-width:170px}
+.seg.v{width:auto}.seg.v button{padding:0 18px}
+
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:20px}
+.card{display:flex;flex-direction:column;text-align:left;border:1px solid var(--cs-line-soft);background:var(--cs-white);padding:0;cursor:pointer;color:inherit;transition:border-color var(--dur-fast) var(--ease-out)}
+.card:hover{border-color:var(--cs-ink)}
+.card:active{background:var(--cs-sand)}
+.card .ph{position:relative;aspect-ratio:4/3;background:var(--cs-sand) var(--dot-grid);overflow:hidden}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.chips{position:absolute;left:8px;top:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--cs-white);color:var(--cs-ink);padding:4px 8px;font:700 10px/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--cs-ink)}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--cs-cyan);flex:none}
+.chip.raw i{background:var(--cs-magenta)}
+.chip.fr{background:var(--cs-cyan)}
+.card .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{font:800 16px/1.15 var(--font-display);letter-spacing:-.01em}
+.card h3::after{content:" >>";font-family:var(--font-mono);font-size:13px;color:var(--cs-magenta);opacity:0;transition:opacity var(--dur-fast) var(--ease-out)}
+.card:hover h3::after{opacity:1}
+.card .sub{font-size:13px;color:var(--cs-mute);line-height:1.35}
+.dataline{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:4px 16px;margin-top:auto;padding-top:8px;border-top:1px solid var(--cs-line-faint)}
+.dataline div{display:flex;flex-direction:column}
+.dataline b{font:700 13px/1.3 var(--font-mono);color:var(--cs-ink)}
+.dataline span{font:700 9px/1.4 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cs-mute-soft)}
+.empty{grid-column:1/-1;padding:56px 24px;background:var(--dot-grid),var(--cs-white);border:1px solid var(--cs-line-soft);text-align:center}
+.empty strong{display:block;font:900 24px/1.1 var(--font-display);text-transform:uppercase;color:var(--cs-ink);margin:8px 0 14px}
+#resmap{height:calc(100vh - 120px);min-height:480px;border:1px solid var(--cs-ink);position:relative}
+
+footer{padding-block:24px 32px;font-size:14px;color:var(--cs-mute);border-top:2px solid var(--cs-ink)}
+footer p{margin:0 0 8px;max-width:100ch}
+
+/* ---------------- map overlays (live inside #map, so both views get them) */
+.maplibregl-ctrl-group{border-radius:0!important;box-shadow:none!important;border:1px solid var(--cs-ink)}
+.maplibregl-ctrl-group button{width:36px;height:36px}
+.maplibregl-ctrl-scale{border-color:var(--cs-ink)!important;font:700 10px var(--font-mono)!important;background:rgba(255,255,255,.9)!important}
+.maplibregl-ctrl-attrib{font-size:11px}
+.ov{position:absolute;z-index:2;background:var(--cs-white);border:1px solid var(--cs-ink)}
+.credit-chip{left:10px;top:10px;padding:5px 10px;font:700 11px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cs-ink);pointer-events:none}
+.basemaps{left:10px;bottom:30px;display:flex}
+.basemaps button{border:0;background:var(--cs-white);padding:0 10px;height:30px;cursor:pointer;font:700 10px/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase}
+.basemaps button+button{border-left:1px solid var(--cs-ink)}
+.basemaps button:hover{background:var(--cs-sand)}
+.basemaps button[aria-pressed=true]{background:var(--cs-ink);color:var(--cs-white)}
+.readout{left:50%;transform:translateX(-50%);bottom:30px;padding:0 10px;height:30px;display:flex;align-items:center;gap:14px;font:700 11px/1 var(--font-mono);letter-spacing:.06em;color:var(--cs-ink);white-space:nowrap;pointer-events:none}
+.readout em{font-style:normal;color:var(--cs-mute)}
+.readout .hi{background:var(--cs-yellow);padding:2px 4px}
+@media(max-width:700px){.readout{display:none}}
+
+/* ---------------- image viewer: imagery gets the screen */
+#viewer{position:fixed;inset:0;z-index:10;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--cs-white)}
+.vbar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:2px solid var(--cs-ink);background:var(--cs-white)}
+.vbar .mark{height:26px;width:auto;flex:none}
+.vbar .t{flex:1;min-width:0}
+.vbar h2{font:900 clamp(17px,1.8vw,22px)/1.1 var(--font-display);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vbar .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;color:var(--cs-mute)}
+.vbar .pos{white-space:nowrap;color:var(--cs-mute)}
+.sq{min-width:44px;height:44px;border:1.5px solid var(--cs-ink);background:var(--cs-white);cursor:pointer;font:700 14px var(--font-mono);padding:0 12px}
+.sq:hover{background:var(--cs-ink);color:var(--cs-white)}
+@media(max-width:700px){.vbar{flex-wrap:wrap}.vbar .t{order:9;flex-basis:100%}.vbar .pos{margin-left:auto}.vbar .mark,#tgl{display:none}}
+.vbody{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0;transition:grid-template-columns 240ms var(--ease-out)}
+#viewer.wide .vbody{grid-template-columns:minmax(0,1fr) 0}
+#viewer.wide .vpanel{visibility:hidden}
+@media(max-width:900px){#viewer{position:static;min-height:100vh}.vbody,#viewer.wide .vbody{grid-template-columns:1fr}#viewer.wide .vpanel{visibility:visible}.vmap{height:68vh}}
+.vmap{position:relative;min-height:0;background:var(--cs-sand)}
+#vmapbox,#resmapbox{position:absolute;inset:0}
+.mtools{position:absolute;left:10px;top:44px;z-index:2;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--cs-white);border:1px solid var(--cs-ink);padding:6px}
+.mtools label{display:flex;gap:8px;align-items:center;font:700 10px/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--cs-ink);padding:0 4px}
+.mtools input{width:96px;height:22px}
+.vpanel{overflow:auto;border-left:1px solid var(--cs-line-soft);padding:18px 20px 32px;background:var(--cs-white)}
+@media(max-width:900px){.vpanel{border-left:0;border-top:2px solid var(--cs-ink)}}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin-bottom:6px;color:var(--cs-ink);font-size:14px;line-height:1.4}
+.banner .label{flex:none;padding-top:2px}
+.banner.live{background:var(--cs-cyan)}.banner.warn{background:var(--cs-yellow)}
+.raw img{width:100%;display:block;background:var(--cs-sand);cursor:zoom-in;margin:12px 0 0;border:1px solid var(--cs-line-soft)}
+.sec{margin-top:24px}
+.sec-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sec-h .n{font:700 11px/1 var(--font-mono);letter-spacing:.16em;color:var(--cs-magenta)}
+.sec-h hr{flex:1;border:0;border-top:1px solid var(--cs-line);margin:0}
+.sec-h h3{font:800 15px/1 var(--font-display);letter-spacing:-.01em}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:2px solid var(--cs-ink)}
+.kv div{padding:10px 10px 10px 0;border-bottom:1px solid var(--cs-line-faint)}
+.kv div:nth-child(odd){border-right:1px solid var(--cs-line-faint)}
+.kv div:nth-child(even){padding-left:12px}
+.kv dt{font:700 10px/1.4 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cs-mute)}
+.kv dd{margin:2px 0 0;font:800 17px/1.2 var(--font-display);color:var(--cs-ink)}
+.kv dd small{display:block;font:400 13px/1.35 var(--font-display);color:var(--cs-body);margin-top:3px}
+.kv .full{grid-column:1/-1;border-right:0!important;padding-left:0!important}
+.dl{display:grid;gap:8px}
+.dl .btn{justify-content:space-between;width:100%;min-height:48px}
+.dl .btn small{font-weight:400;letter-spacing:.06em;opacity:.75;margin-left:auto}
+.note{font-size:13px;color:var(--cs-mute);margin:10px 0 0;line-height:1.5}
+.cp{display:flex;gap:6px;margin-top:10px}
+.cp code{flex:1;background:var(--cs-sand);border:1px solid var(--cs-line-soft);padding:8px 10px;font:12px/1.4 var(--font-mono);overflow-wrap:anywhere;color:var(--cs-ink)}
+.files{width:100%;border-collapse:collapse;font-size:13px}
+.files th{text-align:left;font:700 10px/1 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cs-ink);background:var(--cs-sand);border-bottom:2px solid var(--cs-ink);padding:8px 6px}
+.files td{padding:7px 6px;border-bottom:1px solid var(--cs-line-faint);vertical-align:top;color:var(--cs-ink)}
+.files td+td,.files th+th{text-align:right;white-space:nowrap;font-family:var(--font-mono);font-size:12px}
+.files tr:hover td{background:var(--cs-sand)}
+.files small{display:block;color:var(--cs-mute);font-size:12px}
+.pub{display:inline-flex;align-items:center;gap:5px;font:700 9px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cs-mute);margin-top:3px}
+.pub i{width:7px;height:7px;border-radius:50%;background:var(--cs-line)}
+.pub.on i{background:var(--cs-cyan);outline:1px solid var(--cs-ink)}
+.meta{display:grid;grid-template-columns:minmax(110px,auto) 1fr;font-size:13px;margin:0;border-top:2px solid var(--cs-ink)}
+.meta dt,.meta dd{padding:6px 0;border-bottom:1px solid var(--cs-line-faint)}
+.meta dt{font:700 10px/1.5 var(--font-mono);letter-spacing:.06em;color:var(--cs-mute);padding-right:10px;overflow-wrap:anywhere}
+.meta dd{margin:0;overflow-wrap:anywhere;color:var(--cs-ink);font-family:var(--font-mono);font-size:12px}
+.meta dd pre{margin:0;white-space:pre-wrap;font:11px/1.4 var(--font-mono)}
+details>summary{cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary .sec-h::after{content:"+";font:700 16px var(--font-mono);color:var(--cs-ink)}
+details[open]>summary .sec-h::after{content:"−"}
+.credit{font:700 10px/1 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cs-mute);margin-top:24px}
+#lb{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;cursor:zoom-out}
+#lb.open{display:flex}#lb img{max-width:96%;max-height:96%;object-fit:contain;background:var(--cs-white)}
+#lb span{position:absolute;left:12px;bottom:12px;background:var(--cs-white);color:var(--cs-ink);padding:5px 10px;font:700 11px var(--font-mono);letter-spacing:.12em;text-transform:uppercase}
+body.viewing{overflow:hidden}
+@media(max-width:900px){body.viewing{overflow:auto}body.viewing #home{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0ms!important;animation-duration:0ms!important}}
 </style>
 </head>
 <body>
 
-<style>
-header{padding-block:24px 20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px 40px;align-items:end}
-@media(max-width:860px){header{grid-template-columns:1fr}}
-.logo{display:block;height:40px;width:auto}.logo.w{display:none}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .logo.b{display:none}:root:not([data-theme=light]) .logo.w{display:block}}
-:root[data-theme=dark] .logo.b{display:none}:root[data-theme=dark] .logo.w{display:block}
-.rule{height:4px;background:var(--ink);max-width:560px;margin:12px 0 20px}
-.eye{color:var(--ink);margin-bottom:12px}.eye b{color:var(--mag);margin-right:10px}
-h1{font-size:clamp(40px,5.5vw,68px);text-transform:uppercase;line-height:.92}
-h1 span{display:inline-block;background:var(--yel);color:#000;padding:0 10px 0 14px;margin-left:-14px}
-.lede{max-width:58ch;margin:0 0 14px;font-size:17px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink)}
-.stats div{padding:10px 12px 0 0}
-.stats strong{display:block;white-space:nowrap;font-size:clamp(22px,2.4vw,32px);font-weight:900;color:var(--ink);line-height:1.05}
-.stats span{color:var(--mute);font-size:14px}
-</style>
-<header class="wrap">
-  <div>
-    <img class="logo b" src="logo.svg" alt="Common Space">
-    <img class="logo w" src="logo-white.svg" alt="Common Space">
-    <div class="rule"></div>
-    <div class="eye mono"><b>///</b>Satellite imagery · Satellogic × Common Space</div>
-    <h1>Common<br><span>Catalog</span></h1>
+<div id="home">
+<div class="cmy" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <div class="top">
+    <img class="logo" src="logo.svg" alt="Common Space">
+    <nav class="nav" aria-label="About the data"><a href="#" id="catlink">About the data</a><a href="#" id="agentlink">AGENTS.md</a><a href="https://spec.portolan-sdi.org/v0.3.0/" target="_blank" rel="noopener">Portolan spec</a></nav>
   </div>
-  <div>
-    <p class="lede">Every satellite image Common Space has tasked from Satellogic for humanitarian work. Pick an image to see it at full resolution on the map, then pan and zoom right down to individual cars and rooftops.</p>
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Satellite imagery · Satellogic × Common Space</div>
+      <h1>Common <span>Catalog</span></h1>
+      <p class="lede">Every satellite image Common Space has tasked for humanitarian work. Filter by place, date and cloud cover, then open an image to explore it at full resolution and download it.</p>
+    </div>
     <div class="stats" id="stats"></div>
-  </div>
-</header>
-<div class="cmy" aria-hidden="true"><i></i><i></i><i></i></div>
+  </header>
+</div>
 
-<style>
-.controls{z-index:6;background:var(--paper);border-bottom:2px solid var(--ink);padding-block:10px}
-.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}
-.f{display:flex;flex-direction:column;gap:3px;flex:1 1 150px}
-.f label,.f>span{font-size:13px;font-weight:700;color:var(--ink)}
-select,input[type=search]{height:44px;border:2px solid var(--ink);background:var(--paper);border-radius:0;padding:0 10px;width:100%}
-input[type=range]{width:100%;height:44px;accent-color:var(--ink)}
-.seg{display:flex;border:2px solid var(--ink);height:44px}
-.seg button{flex:1;border:0;background:var(--paper);padding:0 10px;cursor:pointer;font-weight:600;white-space:nowrap}
-.seg button+button{border-left:2px solid var(--ink)}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.count{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-weight:600;color:var(--ink);font-size:15px}
-@media(min-width:901px){.controls{position:sticky;top:0}}
-@media(max-width:900px){.row .f{flex-basis:calc(50% - 6px)!important}.row .f:first-child,.row .f:nth-child(6){flex-basis:100%!important}}
-.reset{border:0;background:none;text-decoration:underline;cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
-</style>
-<section class="controls" aria-label="Filters">
-  <div class="wrap">
-    <div class="row">
-      <div class="f" style="flex-basis:200px"><label for="q">Search places</label><input id="q" type="search" placeholder="Kenya, Khambat, Dhaka…"></div>
-      <div class="f" style="flex-basis:230px"><label for="camp">Campaign</label><select id="camp"></select></div>
-      <div class="f"><label for="from">Taken from</label><select id="from"></select></div>
-      <div class="f"><label for="to">to</label><select id="to"></select></div>
-      <div class="f"><label for="cloud">Cloud cover: <span id="cloudv">any</span></label><input id="cloud" type="range" min="5" max="100" step="5" value="100"></div>
-      <div class="f" style="flex-basis:270px"><span>Image type</span>
-        <div class="seg" id="lvl" role="group" aria-label="Image type"><button data-v="all" aria-pressed="true">All</button><button data-v="L1D" aria-pressed="false">Map-ready</button><button data-v="L1B" aria-pressed="false">Raw</button></div></div>
-      <div class="f" style="flex-basis:150px"><label for="sort">Sort</label><select id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="clear">Clearest first</option><option value="place">Place A to Z</option></select></div>
+<div class="search">
+  <aside class="filters" aria-label="Filters">
+    <div class="fhead"><div class="eyebrow">Find imagery</div><button class="btn sm" id="ftgl" aria-expanded="false" aria-controls="fbody">Filters</button></div>
+    <div id="fbody">
+    <div class="f"><label for="q">Search places</label><input id="q" type="search" placeholder="Kenya, Accra, Dhaka…" autocomplete="off"></div>
+    <div class="f"><label for="camp">Campaign</label><select id="camp"></select></div>
+    <div class="f"><label for="ctry">Country</label><select id="ctry"></select></div>
+    <div class="f"><span>Taken between</span><div class="two"><select id="from" aria-label="From month"></select><select id="to" aria-label="To month"></select></div></div>
+    <div class="f"><label for="cloud">Cloud cover <em id="cloudv">Any</em></label><input id="cloud" type="range" min="5" max="100" step="5" value="100"></div>
+    <div class="f"><label for="gsd">Detail <em id="gsdv">Any</em></label><select id="gsd"><option value="99">Any</option><option value="0.75">Cars visible (75 cm or sharper)</option><option value="0.6">Sharpest (60 cm or sharper)</option></select></div>
+    <div class="f"><span>Image type</span>
+      <div class="seg" id="lvl" role="group" aria-label="Image type"><button data-v="all" aria-pressed="true">All</button><button data-v="L1D" aria-pressed="false">Map-ready</button><button data-v="L1B" aria-pressed="false">Raw</button></div></div>
+    <label class="chk"><input type="checkbox" id="fr"> Full resolution on the map</label>
+    <p style="margin-top:12px"><button class="reset" id="reset" hidden>Clear all filters</button></p>
     </div>
-    <div class="count"><span id="count">Loading…</span><button class="reset" id="reset" hidden>Clear all filters</button></div>
-  </div>
-</section>
-
-<style>
-.explorer{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:clamp(520px,78vh,920px);border-bottom:2px solid var(--ink)}
-@media(max-width:900px){.explorer{grid-template-columns:1fr;height:auto}.explorer #map{height:62vh;min-height:420px}}
-#map{position:relative;background:var(--sand)}
-.panel{overflow:auto;border-left:2px solid var(--ink);background:var(--paper)}
-@media(max-width:900px){.panel{border-left:0;border-top:2px solid var(--ink)}}
-.pin{padding:20px}
-.pin h2{font-size:clamp(26px,3vw,34px);text-transform:uppercase;margin:4px 0 6px;line-height:1}
-.psub{color:var(--mute);margin:0 0 12px;font-size:15px}
-.nav{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
-.nav span{color:var(--mute)}
-.sq{min-width:44px;height:44px;border:2px solid var(--ink);background:var(--paper);cursor:pointer;font-weight:800;padding:0 12px}
-.sq.k{background:var(--ink);color:var(--paper)}
-.status{display:flex;gap:10px;align-items:center;background:var(--yel);color:#000;padding:10px 12px;font-weight:700;font-size:14px;margin-bottom:14px}
-.status.off{background:var(--sand);color:var(--ink);font-weight:600}
-.status i{width:10px;height:10px;border-radius:50%;background:#000;flex:none}
-.acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.acts button{flex:1 1 140px}
-.op{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600;color:var(--ink);margin-bottom:6px}
-.op input{flex:1;height:32px}
-.facts{margin:6px 0 0;border-top:2px solid var(--ink)}
-.facts div{display:grid;grid-template-columns:7.5em 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
-.facts dt{font-size:13px;font-weight:700;color:var(--mute);padding-top:2px}
-.facts dd{margin:0;font-weight:800;color:var(--ink);line-height:1.25}
-.facts small{display:block;font-weight:400;color:var(--body);font-size:14px;margin-top:2px}
-.raw img{width:100%;display:block;background:#111;cursor:zoom-in}
-.get{background:var(--sand);padding:14px;margin-top:16px}
-.get h3{font-size:16px;text-transform:uppercase;font-weight:800;margin-bottom:8px}
-.get p{margin:0 0 8px;font-size:14px}
-.get a{color:var(--ink);font-weight:700}
-.files{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:8px}
-.files td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
-.files td+td{text-align:right;white-space:nowrap;padding-left:10px;color:var(--mute)}
-.cp{display:flex;gap:6px;margin-top:6px}
-.cp code{flex:1;background:var(--paper);border:2px solid var(--ink);padding:6px 8px;font:12px/1.4 "Space Mono",monospace;overflow-wrap:anywhere}
-.cp button{border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;padding:0 12px;cursor:pointer;min-height:40px}
-details{margin-top:14px;border-top:2px solid var(--ink);padding-top:10px}
-summary{cursor:pointer;font-weight:800;color:var(--ink);min-height:32px}
-.tech{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin-top:8px}
-.tech dt{color:var(--mute)}.tech dd{margin:0;overflow-wrap:anywhere;font-family:"Space Mono",monospace;font-size:12px}
-.tech a{color:var(--ink)}
-.hint h2{font-size:28px;text-transform:uppercase;margin-bottom:10px}
-.hint ol{padding-left:20px;margin:0 0 16px}.hint li{margin-bottom:6px}
-.legend{display:flex;flex-direction:column;gap:8px;font-size:14px}
-.legend span{display:flex;gap:10px;align-items:center}
-.legend i{width:22px;height:14px;flex:none}
-.credit{font-size:13px;color:var(--mute);margin-top:14px}
-.maplibregl-ctrl-attrib{font-size:11px}
-.mtag{position:absolute;left:10px;top:10px;z-index:2;background:var(--ink);color:var(--paper);padding:4px 10px;font:700 12px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase;pointer-events:none}
-</style>
-<section class="explorer" id="explorer" aria-label="Map explorer">
-  <div id="map" role="region" aria-label="Map of image footprints"><div class="mtag" id="mtag">Imagery: Satellogic</div></div>
-  <aside class="panel" id="panel" aria-live="polite">
-    <div class="pin hint" id="hint">
-      <h2>Pick an image</h2>
-      <ol>
-        <li>Click a numbered dot to zoom into a place.</li>
-        <li>Click an outline, or any picture in the gallery below, to open that image.</li>
-        <li>Map-ready images stream at full resolution. Zoom in as far as you like.</li>
-      </ol>
-      <div class="legend">
-        <span><i style="background:var(--cyan);border-radius:50%;width:14px;border:2px solid var(--ink)"></i>Places with images (number = how many)</span>
-        <span><i style="background:rgba(0,252,250,.25);border:2px solid var(--ink)"></i>Image outline</span>
-        <span><i style="border:3px solid var(--mag)"></i>Selected image</span>
-      </div>
-      <p class="credit">Basemap: OpenFreeMap, OpenMapTiles, OpenStreetMap contributors. Imagery: Satellogic.</p>
-    </div>
-    <div class="pin" id="det" hidden></div>
   </aside>
-</section>
 
-<style>
-.gallery{padding-block:24px 48px}
-.gallery h2{font-size:26px;text-transform:uppercase;margin-bottom:16px}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:20px}
-.card{display:flex;flex-direction:column;text-align:left;border:0;background:none;padding:0;cursor:pointer;color:inherit}
-.card .ph{position:relative;aspect-ratio:1;background:#111;overflow:hidden;outline:3px solid transparent}
-.card.on .ph{outline-color:var(--mag)}
-.card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
-.card:hover img{transform:scale(1.04)}
-.card:hover .ph,.card:focus-visible .ph{outline-color:var(--ink)}
-.tag{position:absolute;left:0;top:0;background:var(--ink);color:var(--paper);padding:3px 8px;font:700 11px "Space Mono",monospace;letter-spacing:.1em;text-transform:uppercase}
-.tag.raw{background:var(--mag);color:#000}
-.tag.fr{left:auto;right:0;background:var(--yel);color:#000}
-.card h3{font-size:17px;font-weight:800;letter-spacing:-.01em;margin-top:9px;line-height:1.15}
-.card p{margin:3px 0 0;font-size:14px;color:var(--mute);line-height:1.4}
-.meter{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:13px;color:var(--ink);font-weight:600}
-.meter i{flex:0 0 56px;height:8px;background:var(--soft);position:relative}
-.meter i b{position:absolute;inset:0 auto 0 0;background:var(--ink)}
-.empty{grid-column:1/-1;padding:40px 0;font-size:18px;color:var(--ink)}
-</style>
-<main class="gallery wrap" aria-label="Images">
-  <h2>All images</h2>
-  <div id="grid"><p class="empty" id="loading">Loading the catalog…</p></div>
-</main>
+  <main class="results" aria-label="Results">
+    <div class="rbar">
+      <div><span class="count" id="count" aria-live="polite">Loading…</span><span class="sum label mute" id="sum"></span></div>
+      <div class="r">
+        <select id="sort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="clear">Clearest first</option><option value="sharp">Sharpest first</option><option value="place">Place A to Z</option></select>
+        <div class="seg v" id="view" role="group" aria-label="Show results as"><button data-v="grid" aria-pressed="true">Grid</button><button data-v="map" aria-pressed="false">Map</button></div>
+        <button class="btn" id="dlres" title="Footprints and metadata for every image in these results">Download results <span class="go">&gt;&gt;</span></button>
+      </div>
+    </div>
+    <div id="grid"><p class="empty" id="loading"><span class="label">Loading &gt;&gt;&gt;</span></p></div>
+    <div id="resmap" hidden><div id="resmapbox"></div></div>
+  </main>
+</div>
 
-<style>
-footer{border-top:4px solid var(--ink);padding-block:20px 28px;font-size:14px;color:var(--mute)}
-footer p{margin:0 0 6px;max-width:90ch}
-footer a{color:var(--ink)}
-#lb{position:fixed;inset:0;z-index:20;background:#000;display:none;align-items:center;justify-content:center;cursor:zoom-out}
-#lb.open{display:flex}#lb img{max-width:100%;max-height:100%;object-fit:contain}
-#lb span{position:absolute;left:12px;bottom:12px;color:#fff;font-size:13px;font-weight:700}
-</style>
-<div class="cmy" aria-hidden="true"><i></i><i></i><i></i></div>
 <footer class="wrap">
-  <p><strong style="color:var(--ink)">Imagery: Satellogic.</strong> Full-resolution imagery is licensed to Common Space; contact us before reusing it.</p>
-  <p>Built the cloud-native way: files in a bucket, no servers. The catalog follows the <a href="https://spec.portolan-sdi.org/v0.3.0/" target="_blank" rel="noopener">Portolan</a> spec: a static <a href="#" id="catlink">STAC 1.1 catalog</a>, a GeoParquet index per campaign that this page reads in one request, Cloud-Optimized GeoTIFFs streamed into the map with HTTP range requests, and an <a href="#" id="agentlink">AGENTS.md</a> guide for AI tools. Basemap © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors.</p>
+  <p><strong style="color:var(--cs-ink)">Imagery: Satellogic.</strong> Full-resolution imagery is licensed to Common Space; contact us before reusing it.</p>
+  <p>Built in the open, the cloud-native way: files in a bucket, no servers. A static STAC 1.1 catalog following the Portolan spec, a GeoParquet index per campaign that this page searches in your browser, and Cloud-Optimized GeoTIFFs streamed into a MapLibre map with HTTP range requests. Basemap: OpenFreeMap vector tiles, © OpenMapTiles, OpenStreetMap contributors.</p>
 </footer>
-<div id="lb" role="dialog" aria-label="Preview"><img id="lbimg" alt=""><span>Imagery: Satellogic · click or press Esc to close</span></div>
+<div class="cmy" aria-hidden="true"><i></i><i></i><i></i></div>
+</div>
+
+<section id="viewer" hidden aria-label="Image viewer">
+  <div class="vbar">
+    <img class="mark" src="logo.svg" alt="">
+    <button class="btn k" id="back"><span class="go">&lt;&lt;</span> Search</button>
+    <div class="t"><h2 id="vtitle"></h2><div class="sub label" id="vsub"></div></div>
+    <span class="pos label" id="vpos"></span>
+    <button class="sq" id="prev" aria-label="Previous image">&lt;</button>
+    <button class="sq" id="next" aria-label="Next image">&gt;</button>
+    <button class="btn" id="tgl" aria-pressed="false">Hide details</button>
+  </div>
+  <div class="vbody">
+    <div class="vmap"><div id="vmapbox"></div>
+      <div class="mtools" id="mtools">
+        <button class="btn sm" id="zoomto">Whole image</button>
+        <button class="btn sm k" id="detail">Full detail <span class="go">&gt;&gt;</span></button>
+        <label>Opacity <input id="op" type="range" min="0" max="100" value="100"></label>
+      </div>
+    </div>
+    <aside class="vpanel" id="vpanel" aria-live="polite"></aside>
+  </div>
+</section>
+<div hidden><div id="map" style="position:absolute;inset:0">
+  <div class="ov credit-chip">Imagery: Satellogic</div>
+  <div class="ov basemaps" id="basemaps" role="group" aria-label="Basemap"><button data-b="light">Light</button><button data-b="streets">Streets</button><button data-b="none">None</button></div>
+  <div class="ov readout" id="readout" aria-hidden="true"></div>
+</div></div>
+<div id="lb" role="dialog" aria-label="Preview"><img id="lbimg" alt=""><span>Imagery: Satellogic · Esc to close</span></div>
 
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/@geomatico/maplibre-cog-protocol@0.10.0/dist/index.js"></script>
@@ -209,7 +316,6 @@ footer a{color:var(--ink)}
 const BUCKET='commonspace-160823835416-us-east-1-an', PREFIX='satellogic';
 const QS=new URLSearchParams(location.search);
 const CATALOG=QS.get('catalog')||`https://${BUCKET}.s3.us-east-1.amazonaws.com/${PREFIX}/catalog.json`;
-const BASEMAP=QS.get('basemap')||null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -226,167 +332,275 @@ const angleWord=a=>a<10?'Looking almost straight down':a<25?'Slight angle':'Stee
 const detailWord=g=>g<=0.75?'Cars, small buildings and roads are visible':'Buildings and roads are visible';
 const area=fp=>{const lat=fp[0][1]*Math.PI/180;let a=0;for(let i=0;i<fp.length-1;i++)a+=fp[i][0]*fp[i+1][1]-fp[i+1][0]*fp[i][1];return Math.abs(a/2)*111.32*111.32*Math.cos(lat)};
 const localTime=(s,lon)=>{const d=new Date(s);let h=(d.getUTCHours()+d.getUTCMinutes()/60+lon/15+24)%24;return `${Math.floor(h)}:${String(Math.round((h%1)*60)%60).padStart(2,'0')}`};
-const FILES=[[/cogs\/.*\.tif$/,'Natural color, cloud-optimized','COG, opens in QGIS or the browser'],[/_VISUAL_0\.tif$/,'Natural-color image','GeoTIFF, what the eye sees'],[/_TOA_0\.tif$/,'Analytic image, 4 bands','GeoTIFF with near-infrared, for analysis'],[/_CLOUD_0\.tif$/,'Cloud mask','GeoTIFF showing where clouds are'],[/_preview\.png$/,'Preview picture','PNG'],[/_thumbnail\.png$/,'Thumbnail','PNG'],[/_metadata_stac\.geojson$/,'Catalog record','STAC'],[/_metadata_iso\.xml$/,'Metadata','ISO 19115 XML'],[/_footprint\.kml$/,'Outline for Google Earth','KML'],[/_manifest\.txt$/,'Checksum list','Proves files are unaltered'],[/\.sig$/,'Checksum signature','Satellogic signature'],[/_solar_and_viewing_angles\.geojson$/,'Sun and camera angles','GeoJSON'],[/_toa_factors\.geojson$/,'Calibration factors','GeoJSON'],[/\.vrt$/,'Image index','VRT']];
+const FILES=[[/cogs\/.*\.tif$/,'Natural color, cloud-optimized','COG for QGIS or the browser'],[/_VISUAL_0\.tif$/,'Natural-color image','GeoTIFF, what the eye sees'],[/_TOA_0\.tif$/,'Analytic image, 4 bands','GeoTIFF with near-infrared, for analysis'],[/_CLOUD_0\.tif$/,'Cloud mask','GeoTIFF showing where clouds are'],[/_preview\.png$/,'Preview picture','PNG'],[/_thumbnail\.png$/,'Thumbnail','PNG'],[/_metadata_stac\.geojson$/,'Satellogic catalog record','STAC GeoJSON'],[/_metadata_iso\.xml$/,'Metadata','ISO 19115 XML'],[/_footprint\.kml$/,'Outline for Google Earth','KML'],[/_manifest\.txt$/,'Checksum list','Proves files are unaltered'],[/\.sig$/,'Checksum signature','Satellogic signature'],[/_solar_and_viewing_angles\.geojson$/,'Sun and camera angles','GeoJSON'],[/_toa_factors\.geojson$/,'Calibration factors','GeoJSON'],[/_VISUAL\.vrt$/,'Natural-color index','VRT'],[/_TOA\.vrt$/,'Analytic index','VRT'],[/_CLOUD\.vrt$/,'Cloud mask index','VRT']];
 const fileName=p=>{for(const [r,n,d] of FILES)if(r.test(p))return [n,d];return [p.split('/').pop(),'']};
+const isPublic=h=>/\/cogs\/|_thumbnail\.png$|_preview\.png$|\.json$/.test(h);
 
-let S=[], countries=null, map=null, mapReady=false, cur=null;
-const st={q:'',camp:'all',from:'',to:'',cloud:100,lvl:'all',sort:'new'};
+let S=[], countries=null, cur=null, view='grid';
+const st={q:'',camp:'all',ctry:'all',from:'',to:'',cloud:100,gsd:99,lvl:'all',fr:false,sort:'new'};
 
 function filtered(){
   const q=st.q.trim().toLowerCase();
-  const r=S.filter(s=>(st.camp==='all'||s.col===st.camp)&&(st.lvl==='all'||s.level===st.lvl)&&s.cloud<=st.cloud&&(!st.from||ym(s.dt)>=st.from)&&(!st.to||ym(s.dt)<=st.to)&&(!q||[s.place,s.country,ctry(s),s.campaign,s.topic].join(' ').toLowerCase().includes(q)));
-  const by={new:(a,b)=>b.dt.localeCompare(a.dt),old:(a,b)=>a.dt.localeCompare(b.dt),clear:(a,b)=>a.cloud-b.cloud,place:(a,b)=>title(a).localeCompare(title(b))}[st.sort];
+  const r=S.filter(s=>(st.camp==='all'||s.col===st.camp)&&(st.ctry==='all'||ctry(s)===st.ctry)&&(st.lvl==='all'||s.level===st.lvl)&&(!st.fr||s.cog)&&s.cloud<=st.cloud&&(s.gsd||1)<=st.gsd&&(!st.from||ym(s.dt)>=st.from)&&(!st.to||ym(s.dt)<=st.to)&&(!q||[s.place,s.country,ctry(s),s.campaign,s.topic,s.id].join(' ').toLowerCase().includes(q)));
+  const by={new:(a,b)=>b.dt.localeCompare(a.dt),old:(a,b)=>a.dt.localeCompare(b.dt),clear:(a,b)=>a.cloud-b.cloud,sharp:(a,b)=>a.gsd-b.gsd,place:(a,b)=>title(a).localeCompare(title(b))}[st.sort];
   return r.sort(by);
 }
+const isFiltered=()=>st.q||st.camp!=='all'||st.ctry!=='all'||st.from||st.to||st.cloud<100||st.gsd<99||st.lvl!=='all'||st.fr;
 
 function renderStats(){
-  const camps=new Set(S.map(s=>s.col)), cset=new Set(S.map(s=>s.country)), bytes=S.reduce((t,s)=>t+s.files.reduce((u,f)=>u+(f.size||0),0),0);
+  const camps=new Set(S.map(s=>s.col)), cset=new Set(S.map(s=>ctry(s))), bytes=S.reduce((t,s)=>t+s.files.reduce((u,f)=>u+(f.size||0),0),0);
   const dts=S.map(s=>s.dt).sort(), full=S.filter(s=>s.cog).length;
-  const items=[[S.length,'images'],[full,'at full resolution'],[cset.size,'countries'],[camps.size,'campaigns'],[`${MON[+dts[0].slice(5,7)-1]}–${MON[+dts.at(-1).slice(5,7)-1]}`,dts.at(-1).slice(0,4)],[size(bytes),'of data']];
-  $('#stats').innerHTML=items.map(([a,b])=>`<div><strong>${esc(a)}</strong><span>${esc(b)}</span></div>`).join('');
+  const gb=(bytes/1e9).toFixed(1).split('.');
+  const items=[[S.length,'Images'],[full,'Full resolution'],[cset.size,'Countries'],[camps.size,'Campaigns'],[`${gb[0]}<b>.</b>${gb[1]} GB`,'Of data',true]];
+  $('#stats').innerHTML=items.map(([a,b,raw])=>`<div><strong>${raw?a:esc(a)}</strong><span>${esc(b)}</span></div>`).join('');
 }
 function renderControls(){
-  const camps=[...new Map(S.map(s=>[s.col,s.campaign])).entries()].sort((a,b)=>a[0]==='unassigned'?1:b[0]==='unassigned'?-1:a[1].localeCompare(b[1]));
+  const camps=[...new Map(S.map(s=>[s.col,s.campaign])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
   $('#camp').innerHTML=`<option value="all">All campaigns</option>`+camps.map(([k,v])=>`<option value="${esc(k)}">${esc(v)} (${S.filter(s=>s.col===k).length})</option>`).join('');
+  const cs=[...new Set(S.map(ctry))].filter(Boolean).sort();
+  $('#ctry').innerHTML=`<option value="all">All countries</option>`+cs.map(c=>`<option>${esc(c)}</option>`).join('');
   const months=[...new Set(S.map(s=>ym(s.dt)))].sort();
-  const opts=`<option value="">Any time</option>`+months.map(m=>`<option value="${m}">${ymLabel(m)}</option>`).join('');
-  $('#from').innerHTML=opts;$('#to').innerHTML=opts;
+  $('#from').innerHTML=`<option value="">Any time</option>`+months.map(m=>`<option value="${m}">${ymLabel(m)}</option>`).join('');
+  $('#to').innerHTML=`<option value="">Now</option>`+months.map(m=>`<option value="${m}">${ymLabel(m)}</option>`).join('');
 }
-function renderGrid(){
+function renderResults(){
   const r=filtered();
-  $('#count').textContent=`${r.length} of ${S.length} images`;
-  $('#reset').hidden=!(st.q||st.camp!=='all'||st.from||st.to||st.cloud<100||st.lvl!=='all');
-  $('#grid').innerHTML=r.length?r.map(s=>`<button class="card ${s.id===cur?'on':''}" data-id="${esc(s.id)}">
-    <div class="ph"><img loading="lazy" src="${esc(s.thumb)}" alt="Satellite image of ${esc(title(s))}"><span class="tag ${s.level==='L1B'?'raw':''}">${s.level==='L1B'?'Raw':'Map-ready'}</span>${s.cog?'<span class="tag fr">Full res</span>':''}</div>
-    <h3>${esc(title(s))}</h3>
-    <p>${esc(fmtDate(s.dt))} · ${esc(s.topic||s.campaign)}</p>
-    <div class="meter"><i><b style="width:${Math.max(2,s.cloud)}%"></b></i>${esc(cloudWord(s.cloud))} (${s.cloud<1?'<1':Math.round(s.cloud)}% cloud)</div>
-  </button>`).join(''):`<p class="empty">No images match these filters. Try widening the dates or cloud cover.</p>`;
+  $('#count').textContent=`${r.length} ${r.length===1?'image':'images'}${isFiltered()?` of ${S.length}`:''}`;
+  const area_=r.reduce((t,s)=>t+area(s.fp),0), cs=new Set(r.map(ctry));
+  $('#sum').textContent=r.length?`${r.filter(s=>s.cog).length} full res · ${cs.size} ${cs.size===1?'country':'countries'} · ${Math.round(area_).toLocaleString()} km² covered`:'';
+  $('#reset').hidden=!isFiltered();ftglLabel();
+  $('#dlres').disabled=!r.length;
+  const pct=c=>c<1?'<1%':Math.round(c)+'%';
+  $('#grid').innerHTML=r.length?r.map(s=>`<button class="card" data-id="${esc(s.id)}">
+    <div class="ph"><img loading="lazy" src="${esc(s.thumb)}" alt="Satellite image of ${esc(title(s))}">
+      <div class="chips">${s.cog?'<span class="chip fr">Full res</span>':''}<span class="chip ${s.level==='L1B'?'raw':''}"><i></i>${s.level==='L1B'?'Raw':'Map-ready'}</span></div></div>
+    <div class="body">
+      <h3>${esc(title(s))}</h3>
+      <p class="sub">${esc(fmtDate(s.dt))} · ${esc(s.topic||s.campaign)}</p>
+      <div class="dataline"><div><b>${Math.round(s.gsd*100)} cm</b><span>Detail</span></div><div><b>${pct(s.cloud)}</b><span>Cloud</span></div><div><b>${Math.round(area(s.fp))} km²</b><span>Area</span></div></div>
+    </div>
+  </button>`).join(''):`<div class="empty"><span class="eyebrow">No matches</span><strong>Nothing fits these filters</strong><button class="btn" onclick="document.getElementById('reset').click()">Clear filters <span class="go">&gt;&gt;</span></button></div>`;
   updateMapData(r);
 }
 
-// ---------------- map
+// ---------------- one MapLibre map, moved between the results view and the viewer
+let map=null, mapReady=false, shown=[];
 const FP_ID=new Map();
-function fc(list){return {type:'FeatureCollection',features:list.map((s,i)=>{FP_ID.set(i,s.id);return {type:'Feature',id:i,properties:{id:s.id,name:title(s)},geometry:{type:'Polygon',coordinates:[s.fp]}}})}}
+function fc(list){FP_ID.clear();return {type:'FeatureCollection',features:list.map((s,i)=>{FP_ID.set(i,s.id);return {type:'Feature',id:i,properties:{id:s.id,name:title(s)},geometry:{type:'Polygon',coordinates:[s.fp]}}})}}
 function pts(list){return {type:'FeatureCollection',features:list.map(s=>({type:'Feature',properties:{id:s.id},geometry:{type:'Point',coordinates:s.c}}))}}
-function darkMode(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
-function initMap(){
+// Basemaps: OpenFreeMap vector tiles (OpenMapTiles schema), rendered by MapLibre GL
+const BASEMAPS={
+  light:'https://tiles.openfreemap.org/styles/positron',
+  streets:'https://tiles.openfreemap.org/styles/liberty',
+  none:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#F2F2F2'}}]}
+};
+let basemap=(()=>{try{return localStorage.getItem('cc-basemap')}catch(e){}})()||'light';if(!BASEMAPS[basemap])basemap='light';
+function setBasemap(k){basemap=k;try{localStorage.setItem('cc-basemap',k)}catch(e){}for(const b of $('#basemaps').children)b.setAttribute('aria-pressed',b.dataset.b===k);if(map)map.setStyle(BASEMAPS[k])}
+$('#basemaps').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.b!==basemap)setBasemap(b.dataset.b)};
+for(const b of $('#basemaps').children)b.setAttribute('aria-pressed',b.dataset.b===basemap);
+// live readout: cursor position, zoom, and how the screen compares with the image's native detail
+function readout(lnglat){
+  if(!map)return;const c=lnglat||map.getCenter(),z=map.getZoom(),mpp=78271.517*Math.cos(c.lat*Math.PI/180)/2**z;
+  const s=cur&&S.find(x=>x.id===cur), native=s&&s.cog&&s.gsd;
+  const res=mpp>=1?`${mpp<10?mpp.toFixed(1):Math.round(mpp)} m/px`:`${Math.round(mpp*100)} cm/px`;
+  const tag=native?(mpp<=s.gsd*1.05?'<span class="hi">Native detail</span>':`<em>${(mpp/s.gsd).toFixed(mpp/s.gsd<10?1:0)}× zoomed out</em>`):'';
+  $('#readout').innerHTML=`<span>${Math.abs(c.lat).toFixed(5)}°${c.lat>=0?'N':'S'} ${Math.abs(c.lng).toFixed(5)}°${c.lng>=0?'E':'W'}</span><em>Z ${z.toFixed(1)}</em><span>${res}</span>${tag}`;
+}
+function placeMap(box){const m=$('#map');if(m.parentElement!==$(box))$(box).appendChild(m);ensureMap();map.resize()}
+function ensureMap(){
+  if(map)return;
   maplibregl.addProtocol('cog',MaplibreCOGProtocol.cogProtocol);
-  const style=BASEMAP==='none'?{version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#eee'}}]}:`https://tiles.openfreemap.org/styles/${darkMode()?'dark':'positron'}`;
-  map=new maplibregl.Map({container:'map',style,center:[20,10],zoom:1.3,attributionControl:{compact:true},cooperativeGestures:matchMedia('(pointer: coarse)').matches});
-  const mro=new ResizeObserver(()=>map.resize());mro.observe($('#map'));
+  map=new maplibregl.Map({container:'map',style:BASEMAPS[basemap],center:[20,10],zoom:1.3,attributionControl:{compact:true},cooperativeGestures:matchMedia('(pointer: coarse)').matches,maxZoom:20});
+  new ResizeObserver(()=>map.resize()).observe($('#map'));
   map.addControl(new maplibregl.NavigationControl({visualizePitch:false}),'top-right');
-  map.addControl(new maplibregl.FullscreenControl({container:$('#explorer')}),'top-right');
-  map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
-  map.on('load',()=>{
+  map.addControl(new maplibregl.FullscreenControl(),'top-right');
+  map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right');
+  map.on('mousemove',e=>readout(e.lngLat));map.on('moveend',()=>readout());map.on('mouseout',()=>readout());
+  // our layers are re-added whenever the basemap style (re)loads
+  map.on('style.load',()=>{
     map.addSource('fp',{type:'geojson',data:fc([])});
     map.addSource('pts',{type:'geojson',data:pts([]),cluster:true,clusterRadius:40,clusterMaxZoom:9});
-    map.addLayer({id:'fp-fill',type:'fill',source:'fp',minzoom:6,paint:{'fill-color':'#00fcfa','fill-opacity':['case',['boolean',['feature-state','sel'],false],0,['boolean',['feature-state','hover'],false],.45,.22]}});
-    map.addLayer({id:'fp-line',type:'line',source:'fp',minzoom:6,paint:{'line-color':['case',['boolean',['feature-state','sel'],false],'#ff1dff','#000'],'line-width':['case',['boolean',['feature-state','sel'],false],4,1.5]}});
+    map.addLayer({id:'fp-fill',type:'fill',source:'fp',minzoom:6,paint:{'fill-color':'#00fcfa','fill-opacity':['case',['boolean',['feature-state','sel'],false],0,['boolean',['feature-state','hover'],false],.45,.2]}});
+    map.addLayer({id:'fp-line',type:'line',source:'fp',minzoom:6,paint:{'line-color':['case',['boolean',['feature-state','sel'],false],'#ff1dff','#000'],'line-width':['case',['boolean',['feature-state','sel'],false],4,1.5],'line-opacity':['case',['boolean',['feature-state','sel'],false],1,.5]}});
     map.addLayer({id:'pt',type:'circle',source:'pts',maxzoom:10,paint:{'circle-color':'#00fcfa','circle-stroke-color':'#000','circle-stroke-width':2,'circle-radius':['case',['has','point_count'],['interpolate',['linear'],['get','point_count'],2,15,12,24],11]}});
     map.addLayer({id:'pt-n',type:'symbol',source:'pts',maxzoom:10,layout:{'text-field':['to-string',['coalesce',['get','point_count'],1]],'text-size':12,'text-font':['Noto Sans Bold'],'text-allow-overlap':true},paint:{'text-color':'#000'}});
-    mapReady=true;updateMapData(filtered());if(cur)showOnMap(S.find(x=>x.id===cur));else fitAll();
+    const first=!mapReady;mapReady=true;
+    const list=filtered();updateMapData(cur&&!list.length?S:list);
+    if(cur)showOnMap(S.find(x=>x.id===cur),first);else if(first)fitAll();
+    readout();
   });
-  map.on('click','pt',e=>{const f=e.features[0];if(f.properties.point_count){map.getSource('pts').getClusterExpansionZoom(f.properties.cluster_id).then(z=>map.easeTo({center:f.geometry.coordinates,zoom:Math.max(z,6)}))}else select(f.properties.id)});
-  map.on('click','fp-fill',e=>{const f=e.features[0];if(f)select(f.properties.id)});
+  map.on('click','pt',e=>{const f=e.features[0];if(f.properties.point_count){map.getSource('pts').getClusterExpansionZoom(f.properties.cluster_id).then(z=>map.easeTo({center:f.geometry.coordinates,zoom:Math.max(z,6)}))}else open(f.properties.id)});
+  map.on('click','fp-fill',e=>{const f=e.features[0];if(f&&f.properties.id!==cur)open(f.properties.id)});
   let hov=null;
   map.on('mousemove','fp-fill',e=>{map.getCanvas().style.cursor='pointer';const f=e.features[0];if(hov!==null&&hov!==f.id)map.setFeatureState({source:'fp',id:hov},{hover:false});hov=f.id;map.setFeatureState({source:'fp',id:hov},{hover:true})});
   map.on('mouseleave','fp-fill',()=>{map.getCanvas().style.cursor='';if(hov!==null)map.setFeatureState({source:'fp',id:hov},{hover:false});hov=null});
-  for(const l of ['pt'])map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer'),map.on('mouseleave',l,()=>map.getCanvas().style.cursor='');
+  map.on('mouseenter','pt',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','pt',()=>map.getCanvas().style.cursor='');
 }
-let shown=[];
-function updateMapData(list){if(!mapReady)return;shown=list;FP_ID.clear();map.getSource('fp').setData(fc(list));map.getSource('pts').setData(pts(list));if(cur)markSel()}
-function fitAll(){if(!shown.length)return;const b=new maplibregl.LngLatBounds();shown.forEach(s=>b.extend(s.c));map.fitBounds(b,{padding:60,maxZoom:5,duration:0})}
-function markSel(){for(const [i,id] of FP_ID)map.setFeatureState({source:'fp',id:i},{sel:id===cur})}
+function updateMapData(list){if(!mapReady||!map.getSource('fp'))return;shown=list;map.getSource('fp').setData(fc(list));map.getSource('pts').setData(pts(list));markSel()}
+function fitAll(){if(!mapReady||!shown.length)return;const b=new maplibregl.LngLatBounds();shown.forEach(s=>b.extend(s.c));map.fitBounds(b,{padding:60,maxZoom:6,duration:0})}
+function markSel(){if(!map.getSource('fp'))return;for(const [i,id] of FP_ID)map.setFeatureState({source:'fp',id:i},{sel:id===cur})}
 function bboxOf(s){const xs=s.fp.map(p=>p[0]),ys=s.fp.map(p=>p[1]);return [[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]]}
-function clearImagery(){for(const id of ['img-cog','img-prev'])if(map.getLayer(id))map.removeLayer(id);for(const id of ['img-cog','img-prev'])if(map.getSource(id))map.removeSource(id)}
-function showOnMap(s,fly=true){
-  if(!mapReady||!s)return;
+function clearImagery(){for(const id of ['img-cog','img-prev']){if(map.getLayer(id))map.removeLayer(id);if(map.getSource(id))map.removeSource(id)}}
+function showOnMap(s,fit=true){
+  if(!mapReady||!s||!map.getSource('fp'))return;
   clearImagery();markSel();
-  const before=map.getLayer('fp-line')?'fp-line':undefined, op=+($('#op')?.value??100)/100;
+  const op=+$('#op').value/100;
   if(s.cog){
     map.addSource('img-cog',{type:'raster',url:'cog://'+s.cog,tileSize:256});
-    map.addLayer({id:'img-cog',type:'raster',source:'img-cog',paint:{'raster-opacity':op,'raster-fade-duration':150}},before);
+    map.addLayer({id:'img-cog',type:'raster',source:'img-cog',paint:{'raster-opacity':op,'raster-fade-duration':150}},'fp-line');
   }else if(s.level==='L1D'&&s.preview){
     const [[w,so],[e,n]]=bboxOf(s);
     map.addSource('img-prev',{type:'image',url:s.preview,coordinates:[[w,n],[e,n],[e,so],[w,so]]});
-    map.addLayer({id:'img-prev',type:'raster',source:'img-prev',paint:{'raster-opacity':op}},before);
+    map.addLayer({id:'img-prev',type:'raster',source:'img-prev',paint:{'raster-opacity':op}},'fp-line');
   }
-  if(fly)map.fitBounds(bboxOf(s),{padding:{top:40,bottom:40,left:40,right:40},duration:900});
+  if(fit){map.resize();map.fitBounds(bboxOf(s),{padding:30,duration:0})}
+  readout();
 }
 
-// ---------------- detail panel
-function select(id,push=true){
-  const s=S.find(x=>x.id===id);if(!s)return;cur=id;
-  const list=filtered(),i=list.findIndex(x=>x.id===id);
+// ---------------- views: search home  <->  full-screen image viewer (#s-<id>)
+function showSearch(){
+  cur=null;$('#viewer').hidden=true;document.body.classList.remove('viewing');document.title='Common Catalog';
+  if(mapReady){clearImagery();markSel()}
+  if(view==='map'){placeMap('#resmapbox');if(mapReady)fitAll()}
+  scrollTo(0,scrollY0);
+  const last=lastOpened&&document.querySelector(`.card[data-id="${CSS.escape(lastOpened)}"]`);if(last)last.focus({preventScroll:true});
+}
+let lastOpened=null;
+let scrollY0=0;
+function open(id){
+  if(!cur){scrollY0=scrollY;history.pushState({cc:1},'','#'+hashOf(id))}else history.replaceState({cc:1},'','#'+hashOf(id));
+  route();
+}
+function route(){
+  const h=location.hash.slice(1);
+  const s=h.startsWith('s-')&&S.find(x=>hashOf(x.id)===h);
+  if(s)openViewer(s);else showSearch();
+}
+function openViewer(s){
+  cur=lastOpened=s.id;
+  $('#viewer').hidden=false;document.body.classList.add('viewing');document.title=`${title(s)} · Common Catalog`;
+  placeMap('#vmapbox');
+  const list=filtered(),i=list.findIndex(x=>x.id===s.id);
+  $('#vtitle').textContent=title(s);
+  $('#vsub').textContent=`${fmtDate(s.dt)} · ${Math.round(s.gsd*100)} cm · ${s.cloud<1?'<1':Math.round(s.cloud)}% cloud · ${s.campaign}`;
+  $('#vpos').textContent=i>=0?`${i+1} / ${list.length}`:'';
+  $('#mtools').hidden=s.level==='L1B';
+  renderPanel(s);
+  if(mapReady){updateMapData(list.length?list:S);showOnMap(s)}
+  $('#back').focus({preventScroll:true});
+}
+function step(d){const l=filtered(),i=l.findIndex(x=>x.id===cur);if(!l.length)return;open(l[((i<0?0:i+d)+l.length)%l.length].id)}
+
+const secH=(n,t)=>`<div class="sec-h"><span class="n">${n}</span><h3>${t}</h3><hr></div>`;
+function renderPanel(s){
   const total=s.files.reduce((t,f)=>t+(f.size||0),0), key=`${PREFIX}/${s.col}/${s.id}/`;
   const s3=`s3://${BUCKET}/${key}`, con=`https://us-east-1.console.aws.amazon.com/s3/buckets/${BUCKET}?region=us-east-1&prefix=${encodeURIComponent(key)}`;
+  const cogF=s.files.find(f=>/\/cogs\//.test(f.href));
+  const banner=s.cog?`<div class="banner live"><span class="label">/// Live</span><span>Streaming at full resolution. Zoom in until the readout says <b>Native detail</b>.</span></div>`
+    :s.level==='L1B'?`<div class="banner warn"><span class="label">/// Raw</span><span>Not yet lined up with the map, so it's shown as a picture. The outline marks roughly where it is.</span></div>`
+    :`<div class="banner warn"><span class="label">/// Preview</span><span>Showing a preview on the map. The full-resolution version is being prepared.</span></div>`;
   const files=[...s.files].sort((a,b)=>(b.size||0)-(a.size||0));
-  const status=s.cog?`<div class="status"><i></i>Full resolution on the map. Zoom in to see detail.</div>`
-    :s.level==='L1B'?`<div class="status off">Raw image: it isn't lined up with the map yet, so it's shown as a picture below.</div>`
-    :`<div class="status off">Showing a preview on the map. The full-resolution version is being prepared.</div>`;
-  $('#det').innerHTML=`
-    <div class="nav"><button class="sq" id="prev" aria-label="Previous image">←</button><span class="mono">${i>=0?`${i+1} / ${list.length}`:''}</span><button class="sq" id="next" aria-label="Next image">→</button><button class="sq k" id="close">Close</button></div>
-    <h2 id="dtitle">${esc(title(s))}</h2>
-    <p class="psub">${esc(where(s))}${s.topic?' · '+esc(s.topic):''} · ${esc(s.campaign)}</p>
-    ${status}
-    ${s.level==='L1B'?`<div class="raw"><img id="rawimg" src="${esc(s.preview)}" alt="Raw satellite image of ${esc(title(s))}"></div>`:`
-    <div class="acts"><button class="sq" id="zoomto">Zoom to image</button><button class="sq" id="detail">Zoom to full detail</button></div>
-    <label class="op">Image opacity<input id="op" type="range" min="0" max="100" value="100"></label>`}
-    <dl class="facts">
-      <div><dt>Taken</dt><dd>${esc(fmtDate(s.dt))}<small>${esc(s.dt.slice(11,16))} UTC, about ${esc(localTime(s.dt,s.c[0]))} local time</small></dd></div>
-      <div><dt>Sky</dt><dd>${esc(cloudWord(s.cloud))}<small>${s.cloud<1?'Less than 1':Math.round(s.cloud)}% of the image is cloud</small></dd></div>
-      <div><dt>Detail</dt><dd>${Math.round(s.gsd*100)} cm per pixel<small>${esc(detailWord(s.gsd))}</small></dd></div>
-      <div><dt>Area</dt><dd>About ${Math.round(area(s.fp))} km²<small>Centered at ${s.c[1].toFixed(3)}, ${s.c[0].toFixed(3)}</small></dd></div>
-      <div><dt>Image type</dt><dd>${s.level==='L1D'?'Map-ready':'Raw'}<small>${s.level==='L1D'?'Corrected and lined up with the map':'Not yet lined up with the map; for specialists'}</small></dd></div>
-      <div><dt>Camera</dt><dd>${Math.round(s.offNadir)}° off vertical<small>${esc(angleWord(s.offNadir))}</small></dd></div>
-      <div><dt>Sun</dt><dd>${Math.round(s.sunEl)}° above horizon<small>${s.sunEl>45?'High sun, short shadows':'Lower sun, longer shadows'}</small></dd></div>
-      <div><dt>Satellite</dt><dd>${esc(String(s.sat||'').replace('newsat','NewSat '))}<small>Satellogic ${esc(s.constellation||'')} ${esc(s.gen||'')}; colors: ${esc((s.bands||[]).join(', ').replace('nir','near-infrared'))}</small></dd></div>
-    </dl>
-    <div class="get"><h3>Get the files</h3>
-      <table class="files"><tbody>${files.slice(0,5).map(f=>{const [n,d]=fileName(f.path);return `<tr><td>${esc(n)}<br><small style="color:var(--mute)">${esc(d)}</small></td><td>${f.size?esc(size(f.size)):''}</td></tr>`}).join('')}</tbody></table>
-      <p>${files.length} files, ${esc(size(total))} in total.${s.cog?` The cloud-optimized image is public: <a href="${esc(s.cog)}">download it</a> or paste the link into QGIS.`:''}</p>
-      <p>Satellogic's original files are private. Team members can <a href="${esc(con)}" target="_blank" rel="noopener">open them in AWS ↗</a>; partners, ask Common Space for access.</p>
-      <div class="cp"><code id="cli">aws s3 sync ${esc(s3)} ./${esc(s.id)}</code><button data-copy="cli">Copy</button></div>
-    </div>
-    <details><summary>Technical details</summary>
-      <dl class="tech"><dt>Scene ID</dt><dd>${esc(s.id)}</dd><dt>Order</dt><dd>${esc(s.order)}</dd><dt>Product</dt><dd>${esc(s.product)} (${esc(s.level)})</dd><dt>GSD</dt><dd>${esc(s.gsd)} m</dd><dt>Cloud cover</dt><dd>${esc(s.cloud)}%</dd><dt>Off-nadir</dt><dd>${esc(s.offNadir)}°</dd><dt>Sun elevation</dt><dd>${esc(s.sunEl)}°</dd><dt>Native CRS</dt><dd>EPSG:${esc(s.epsg)}</dd><dt>Acquired</dt><dd>${esc(s.dt)}</dd><dt>STAC item</dt><dd><a href="${esc(s.url)}">${esc(s.url)}</a></dd>${s.cog?`<dt>COG</dt><dd><a href="${esc(s.cog)}">${esc(s.cog)}</a></dd>`:''}</dl>
-    </details>
-    <p class="credit">Imagery: Satellogic</p>`;
-  $('#hint').hidden=true;$('#det').hidden=false;$('#panel').scrollTop=0;
-  for(const c of document.querySelectorAll('.card'))c.classList.toggle('on',c.dataset.id===id);
-  showOnMap(s);
-  if(push){try{history.replaceState(null,'','#'+hashOf(id))}catch(e){}}
-}
-function closeDet(){cur=null;$('#det').hidden=true;$('#hint').hidden=false;if(mapReady){clearImagery();markSel()}for(const c of document.querySelectorAll('.card.on'))c.classList.remove('on');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
-function step(d){const l=filtered(),i=l.findIndex(x=>x.id===cur);if(i<0||!l.length)return;select(l[(i+d+l.length)%l.length].id)}
-$('#panel').addEventListener('click',e=>{
-  const t=e.target;
-  if(t.closest('#close'))return closeDet();
-  if(t.closest('#prev'))return step(-1);
-  if(t.closest('#next'))return step(1);
-  const s=S.find(x=>x.id===cur);
-  if(t.closest('#zoomto')&&s)return map.fitBounds(bboxOf(s),{padding:40});
-  if(t.closest('#detail')&&s)return map.easeTo({center:s.c,zoom:17.5});
-  if(t.closest('#rawimg')&&s){$('#lbimg').src=s.preview;$('#lb').classList.add('open');return}
-  const b=t.closest('[data-copy]');if(b){const el=$('#'+b.dataset.copy);navigator.clipboard.writeText(el.textContent).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)},()=>{const r=document.createRange();r.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Press ⌘C'})}
-});
-$('#panel').addEventListener('input',e=>{if(e.target.id==='op'&&mapReady){const v=+e.target.value/100;for(const id of ['img-cog','img-prev'])if(map.getLayer(id))map.setPaintProperty(id,'raster-opacity',v)}});
-$('#lb').onclick=()=>$('#lb').classList.remove('open');
-addEventListener('keydown',e=>{if($('#lb').classList.contains('open')){if(e.key==='Escape')$('#lb').classList.remove('open');return}if(!cur||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='Escape')closeDet();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+  const pubN=files.filter(f=>isPublic(f.href)).length;
+  $('#vpanel').innerHTML=`
+    ${banner}
+    ${s.level==='L1B'?`<div class="raw"><img id="rawimg" src="${esc(s.preview)}" alt="Raw satellite image of ${esc(title(s))}"></div>`:''}
 
-// ---------------- controls
-$('#grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c){select(c.dataset.id);const ctl=$('.controls'),stick=getComputedStyle(ctl).position==='sticky'?ctl.offsetHeight:0;scrollTo({top:$('#explorer').getBoundingClientRect().top+scrollY-stick,behavior:'smooth'})}});
-$('#q').addEventListener('input',e=>{st.q=e.target.value;renderGrid()});
-$('#camp').onchange=e=>{st.camp=e.target.value;renderGrid();if(mapReady)fitAll()};
-$('#from').onchange=e=>{st.from=e.target.value;renderGrid()};
-$('#to').onchange=e=>{st.to=e.target.value;renderGrid()};
-$('#sort').onchange=e=>{st.sort=e.target.value;renderGrid()};
-$('#cloud').oninput=e=>{st.cloud=+e.target.value;$('#cloudv').textContent=st.cloud>=100?'any':`up to ${st.cloud}%`;renderGrid()};
-$('#lvl').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.lvl=b.dataset.v;for(const x of $('#lvl').children)x.setAttribute('aria-pressed',x===b);renderGrid()};
-$('#reset').onclick=()=>{Object.assign(st,{q:'',camp:'all',from:'',to:'',cloud:100,lvl:'all'});$('#q').value='';$('#camp').value='all';$('#from').value='';$('#to').value='';$('#cloud').value=100;$('#cloudv').textContent='any';for(const x of $('#lvl').children)x.setAttribute('aria-pressed',x.dataset.v==='all');renderGrid();if(mapReady)fitAll()};
-const fromHash=()=>{const h=location.hash.slice(1);if(!h.startsWith('s-'))return;const s=S.find(x=>hashOf(x.id)===h);if(s&&s.id!==cur)select(s.id,false)};
-addEventListener('hashchange',fromHash);
+    <div class="sec">${secH('01','Download')}
+      <div class="dl">
+        ${s.cog?`<a class="btn y" href="${esc(s.cog)}" download>Full-res image <small>COG · ${cogF&&cogF.size?esc(size(cogF.size)):'GeoTIFF'}</small><span class="go">&gt;&gt;</span></a>`:''}
+        <button class="btn k" data-dl="item">Metadata <small>STAC · JSON</small><span class="go">&gt;&gt;</span></button>
+        <button class="btn" data-dl="footprint">Footprint <small>GeoJSON</small><span class="go">&gt;&gt;</span></button>
+        ${s.preview?`<a class="btn" href="${esc(s.preview)}" download>Preview picture <small>PNG</small><span class="go">&gt;&gt;</span></a>`:''}
+      </div>
+      <p class="note">${s.cog?'The full-res image is a Cloud-Optimized GeoTIFF in web mercator. It opens in QGIS, ArcGIS and Google Earth Pro, or paste its link into QGIS to stream it without downloading.':'Raw images have no web-ready version yet. Team members can get the originals below.'}</p>
+    </div>
+
+    <div class="sec">${secH('02','About this image')}
+      <dl class="kv">
+        <div class="full"><dt>Place</dt><dd>${esc(where(s))}<small>${s.topic?esc(s.topic)+' · ':''}${esc(s.campaign)}</small></dd></div>
+        <div><dt>Taken</dt><dd>${esc(fmtDate(s.dt))}<small>${esc(s.dt.slice(11,16))} UTC · ~${esc(localTime(s.dt,s.c[0]))} local</small></dd></div>
+        <div><dt>Detail</dt><dd>${Math.round(s.gsd*100)} cm/px<small>${esc(detailWord(s.gsd))}</small></dd></div>
+        <div><dt>Cloud</dt><dd>${s.cloud<1?'<1':Math.round(s.cloud)}%<small>${esc(cloudWord(s.cloud))}</small></dd></div>
+        <div><dt>Area</dt><dd>${Math.round(area(s.fp))} km²<small>${s.c[1].toFixed(4)}, ${s.c[0].toFixed(4)}</small></dd></div>
+        <div><dt>Camera</dt><dd>${Math.round(s.offNadir)}° off vertical<small>${esc(angleWord(s.offNadir))}</small></dd></div>
+        <div><dt>Sun</dt><dd>${Math.round(s.sunEl)}° elevation<small>${s.sunEl>45?'High sun, short shadows':'Lower sun, longer shadows'}</small></dd></div>
+        <div><dt>Type</dt><dd>${s.level==='L1D'?'Map-ready':'Raw'} · ${esc(s.level)}<small>${s.level==='L1D'?'Orthorectified, lined up with the map':'Not orthorectified; for specialists'}</small></dd></div>
+        <div><dt>Satellite</dt><dd>${esc(String(s.sat||'').replace('newsat','NewSat '))}<small>Satellogic ${esc(s.gen||'')}${s.bands.length?` · ${esc(s.bands.join(', ').replace('nir','NIR'))}`:''}</small></dd></div>
+      </dl>
+    </div>
+
+    <details class="sec" open><summary>${secH('03',`Files · ${files.length} · ${esc(size(total))}`)}</summary>
+      <table class="files"><thead><tr><th>File</th><th>Size</th></tr></thead><tbody>${files.map(f=>{const [n,d]=fileName(f.href);const pub=isPublic(f.href);return `<tr><td>${pub?`<a href="${esc(f.href)}" download>${esc(n)}</a>`:esc(n)}<small>${esc(d)}</small><span class="pub ${pub?'on':''}"><i></i>${pub?'Public':'Private'}</span></td><td>${f.size?esc(size(f.size)):'·'}</td></tr>`}).join('')}</tbody></table>
+      <p class="note">${pubN} of ${files.length} files are public. Satellogic's originals are private: team members can <a href="${esc(con)}" target="_blank" rel="noopener">open them in AWS</a> or copy them with this command; partners, ask Common Space for access.</p>
+      <div class="cp"><code id="cli">aws s3 sync ${esc(s3)} ./${esc(s.id)}</code><button class="btn sm k" data-copy="cli">Copy</button></div>
+    </details>
+
+    <details class="sec" id="allmeta"><summary>${secH('04','All metadata')}</summary><p class="note label">Loading &gt;&gt;&gt;</p></details>
+    <p class="credit">Imagery: Satellogic</p>`;
+  $('#vpanel').scrollTop=0;
+  loadMeta(s);
+}
+const itemCache=new Map();
+const getItem=s=>{if(!itemCache.has(s.url))itemCache.set(s.url,getJ(s.url));return itemCache.get(s.url)};
+async function loadMeta(s){
+  try{
+    const it=await getItem(s);if(cur!==s.id)return;
+    const val=v=>v&&typeof v==='object'?`<pre>${esc(JSON.stringify(v,null,1))}</pre>`:esc(v);
+    const rows=Object.entries({id:it.id,collection:it.collection,bbox:it.bbox,...it.properties}).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${val(v)}</dd>`).join('');
+    const n=Object.keys(it.properties||{}).length+3;
+    $('#allmeta').innerHTML=`<summary>${secH('04',`All metadata · ${n} fields`)}</summary><dl class="meta">${rows}</dl>
+      <p class="note">STAC ${esc(it.stac_version)} · extensions: ${(it.stac_extensions||[]).map(u=>esc(u.replace(/^https:\/\/[^/]+\//,'').replace(/\/schema\.json$/,''))).join(', ')||'none'}. <a href="${esc(s.url)}" target="_blank" rel="noopener">Open the STAC item</a></p>`;
+  }catch(e){$('#allmeta').innerHTML=`<summary>${secH('04','All metadata')}</summary><p class="note">Couldn't load the metadata (${esc(e.message)}).</p>`}
+}
+function saveFile(name,obj,type='application/json'){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([typeof obj==='string'?obj:JSON.stringify(obj,null,2)],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+const featureOf=s=>({type:'Feature',id:s.id,geometry:{type:'Polygon',coordinates:[s.fp]},properties:{id:s.id,title:title(s),place:where(s),campaign:s.campaign,datetime:s.dt,cloud_cover:s.cloud,gsd:s.gsd,level:s.level,off_nadir:s.offNadir,sun_elevation:s.sunEl,satellite:s.sat,order_id:s.order,stac_item:s.url,cog:s.cog,preview:s.preview,credit:'Imagery: Satellogic'}});
+$('#vpanel').addEventListener('click',async e=>{
+  const t=e.target, s=S.find(x=>x.id===cur);if(!s)return;
+  const d=t.closest('[data-dl]');
+  if(d){const k=d.dataset.dl;
+    if(k==='footprint')return saveFile(`${s.id}_footprint.geojson`,featureOf(s),'application/geo+json');
+    if(k==='item'){d.disabled=true;try{saveFile(`${s.id}.json`,await getItem(s))}catch(err){alert("Couldn't download the metadata: "+err.message)}d.disabled=false;return}}
+  if(t.closest('#rawimg')){$('#lbimg').src=s.preview;$('#lb').classList.add('open');return}
+  const b=t.closest('[data-copy]');if(b){const el=$('#'+b.dataset.copy);navigator.clipboard.writeText(el.textContent).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)},()=>{b.textContent='Press ⌘C'})}
+});
+// Back returns to the search exactly as it was (filters, scroll); deep links fall back to the plain search
+$('#back').onclick=()=>{if(history.state&&history.state.cc)history.back();else{history.replaceState(null,'',location.pathname+location.search);route()}};
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+$('#zoomto').onclick=()=>{const s=S.find(x=>x.id===cur);if(s&&mapReady)map.fitBounds(bboxOf(s),{padding:40})};
+$('#detail').onclick=()=>{const s=S.find(x=>x.id===cur);if(s&&mapReady)map.easeTo({center:map.getBounds().contains(s.c)&&map.getZoom()>12?map.getCenter():s.c,zoom:18})};
+$('#op').oninput=e=>{if(!mapReady)return;const v=+e.target.value/100;for(const id of ['img-cog','img-prev'])if(map.getLayer(id))map.setPaintProperty(id,'raster-opacity',v)};
+$('#lb').onclick=()=>$('#lb').classList.remove('open');
+addEventListener('keydown',e=>{
+  if($('#lb').classList.contains('open')){if(e.key==='Escape')$('#lb').classList.remove('open');return}
+  if(!cur||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key==='Escape')$('#back').click();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1);
+});
+
+// ---------------- search controls
+$('#grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)open(c.dataset.id)});
+const on=(id,ev,fn)=>$(id).addEventListener(ev,e=>{fn(e.target);renderResults();if(view==='map')fitAll()});
+on('#q','input',t=>st.q=t.value);
+on('#camp','change',t=>st.camp=t.value);
+on('#ctry','change',t=>st.ctry=t.value);
+on('#from','change',t=>st.from=t.value);
+on('#to','change',t=>st.to=t.value);
+on('#sort','change',t=>st.sort=t.value);
+on('#gsd','change',t=>{st.gsd=+t.value;$('#gsdv').textContent=st.gsd>=99?'Any':`≤ ${Math.round(st.gsd*100)} cm`});
+on('#cloud','input',t=>{st.cloud=+t.value;$('#cloudv').textContent=st.cloud>=100?'Any':`≤ ${st.cloud}%`});
+$('#ftgl').onclick=()=>{const o=$('.filters').classList.toggle('open');$('#ftgl').setAttribute('aria-expanded',o)};
+function ftglLabel(){const n=[st.q,st.camp!=='all',st.ctry!=='all',st.from,st.to,st.cloud<100,st.gsd<99,st.lvl!=='all',st.fr].filter(Boolean).length;$('#ftgl').textContent=n?`Filters · ${n}`:'Filters'}
+$('#tgl').onclick=()=>{const w=$('#viewer').classList.toggle('wide');$('#tgl').setAttribute('aria-pressed',w);$('#tgl').textContent=w?'Show details':'Hide details'};
+on('#fr','change',t=>st.fr=t.checked);
+$('#lvl').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.lvl=b.dataset.v;for(const x of $('#lvl').children)x.setAttribute('aria-pressed',x===b);renderResults();if(view==='map')fitAll()};
+$('#view').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;for(const x of $('#view').children)x.setAttribute('aria-pressed',x===b);
+  $('#grid').hidden=view!=='grid';$('#resmap').hidden=view!=='map';if(view==='map'){placeMap('#resmapbox');updateMapData(filtered());fitAll()}};
+$('#reset').onclick=()=>{Object.assign(st,{q:'',camp:'all',ctry:'all',from:'',to:'',cloud:100,gsd:99,lvl:'all',fr:false});
+  $('#q').value='';$('#camp').value='all';$('#ctry').value='all';$('#from').value='';$('#to').value='';$('#cloud').value=100;$('#cloudv').textContent='Any';$('#gsd').value='99';$('#gsdv').textContent='Any';$('#fr').checked=false;
+  for(const x of $('#lvl').children)x.setAttribute('aria-pressed',x.dataset.v==='all');renderResults();if(view==='map')fitAll()};
+$('#dlres').onclick=()=>{const r=filtered();saveFile(`common-catalog-${r.length}-images.geojson`,{type:'FeatureCollection',features:r.map(featureOf)},'application/geo+json')};
+addEventListener('hashchange',route);addEventListener('popstate',route);
 
 // ---------------- load the live STAC catalog (files in a bucket, no API)
 const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(`${r.status} for ${u}`);return r.json()});
@@ -405,12 +619,12 @@ function toScene(it,url,col){
   if(place==='#3'||place==='POI #3')place=null;
   const [country,offshore]=whereIs(c);
   const A=it.assets||{};
-  const files=Object.values(A).map(a=>({path:a.href,size:a['file:size']||0}));
+  const files=Object.values(A).map(a=>({href:abs(a.href,url),size:a['file:size']||0}));
   // Full-res web-map image: the 'cog' asset, or any visual COG in web mercator
   const cogA=A.cog||Object.values(A).find(a=>(a.roles||[]).includes('visual')&&/cloud-optimized/.test(a.type||'')&&(a['proj:code']==='EPSG:3857'||a['proj:epsg']===3857));
   return {id:it.id,url,col:col.id,campaign:strip(p['commonspace:campaign'])||col.title||'Unassigned deliveries',place,topic,country,offshore,c,
     dt:p.datetime,cloud:p['eo:cloud_cover']??0,gsd:p.gsd,offNadir:p['view:off_nadir'],sunEl:p['view:sun_elevation'],sat:p['satl:sat_id'],gen:p['satl:satellite_generation'],
-    constellation:p.constellation,product:p['satl:product_name'],level:p['processing:level']||(it.id.includes('_L1B_')?'L1B':'L1D'),order:p['satl:order_id'],epsg:String(p['proj:code']||p['proj:epsg']||'').replace(/^EPSG:/,''),
+    constellation:p.constellation,level:p['processing:level']||(it.id.includes('_L1B_')?'L1B':'L1D'),order:p['satl:order_id'],
     bands:((A.analytic||{})['eo:bands']||[]).map(b=>b.common_name),fp:it.geometry.coordinates[0],files,
     cog:cogA?abs(cogA.href,url):null,
     thumb:A.thumbnail?abs(A.thumbnail.href,url):'',preview:A.preview?abs(A.preview.href,url):(A.thumbnail?abs(A.thumbnail.href,url):'')};
@@ -442,8 +656,8 @@ async function loadParquet(colUrl,col){
 }
 async function load(){
   const say=t=>{const l=$('#loading');if(l)l.textContent=t};
-  const [cat,ctry]=await Promise.all([getJ(CATALOG),getJ('countries.json')]);
-  countries=ctry.features;
+  const [cat,ctryJ]=await Promise.all([getJ(CATALOG),getJ('countries.json')]);
+  countries=ctryJ.features;
   for(const l of cat.links||[]){if(/README/i.test(l.href))$('#catlink').href=abs(l.href,CATALOG);if(/AGENTS/i.test(l.href))$('#agentlink').href=abs(l.href,CATALOG)}
   if($('#catlink').getAttribute('href')==='#')$('#catlink').href=CATALOG;
   const cols=await Promise.all(cat.links.filter(l=>l.rel==='child').map(async l=>{const u=abs(l.href,CATALOG);return {u,j:await getJ(u)}}));
@@ -451,7 +665,7 @@ async function load(){
   // (one request per collection); fall back to crawling item JSON if it fails.
   let scenes=null;
   if(!QS.has('json')){
-    try{say('Loading the catalog…');scenes=(await Promise.all(cols.map(({u,j})=>loadParquet(u,j)))).flat()}
+    try{scenes=(await Promise.all(cols.map(({u,j})=>loadParquet(u,j)))).flat()}
     catch(e){console.warn('GeoParquet load failed, reading STAC JSON instead:',e);scenes=null}
   }
   if(!scenes){
@@ -460,9 +674,8 @@ async function load(){
     scenes=await Promise.all(jobs.map(async({u,col})=>{const it=await getJ(u);done++;say(`Loading images… ${done} of ${jobs.length}`);return toScene(it,u,col)}));
   }
   S=scenes.sort((a,b)=>b.dt.localeCompare(a.dt));
-  renderStats();renderControls();renderGrid();if(mapReady)fitAll();fromHash();
+  renderStats();renderControls();renderResults();route();
 }
-try{initMap()}catch(e){$('#map').innerHTML=`<p style="padding:20px">The map couldn't start (${esc(e.message)}).</p>`}
 load().catch(err=>{$('#grid').innerHTML=`<p class="empty">The catalog couldn't load (${esc(err.message)}). Try reloading the page.</p>`;$('#count').textContent=''});
 }
 </script>
