@@ -196,7 +196,7 @@ footer a{color:var(--ink)}
 <div class="cmy" aria-hidden="true"><i></i><i></i><i></i></div>
 <footer class="wrap">
   <p><strong style="color:var(--ink)">Imagery: Satellogic.</strong> Full-resolution imagery is licensed to Common Space; contact us before reusing it.</p>
-  <p>Built the cloud-native way: files in a bucket, no servers. A static <a href="#" id="catlink">STAC catalog</a> with stac-geoparquet indexes, Cloud-Optimized GeoTIFFs streamed straight into the browser with HTTP range requests, and an <a href="#" id="agentlink">AGENTS.md</a> guide for AI tools. Basemap © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors.</p>
+  <p>Built the cloud-native way: files in a bucket, no servers. The catalog follows the <a href="https://spec.portolan-sdi.org/v0.3.0/" target="_blank" rel="noopener">Portolan</a> spec: a static <a href="#" id="catlink">STAC 1.1 catalog</a>, a GeoParquet index per campaign that this page reads in one request, Cloud-Optimized GeoTIFFs streamed into the map with HTTP range requests, and an <a href="#" id="agentlink">AGENTS.md</a> guide for AI tools. Basemap © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors.</p>
 </footer>
 <div id="lb" role="dialog" aria-label="Preview"><img id="lbimg" alt=""><span>Imagery: Satellogic · click or press Esc to close</span></div>
 
@@ -406,12 +406,39 @@ function toScene(it,url,col){
   const [country,offshore]=whereIs(c);
   const A=it.assets||{};
   const files=Object.values(A).map(a=>({path:a.href,size:a['file:size']||0}));
+  // Full-res web-map image: the 'cog' asset, or any visual COG in web mercator
+  const cogA=A.cog||Object.values(A).find(a=>(a.roles||[]).includes('visual')&&/cloud-optimized/.test(a.type||'')&&(a['proj:code']==='EPSG:3857'||a['proj:epsg']===3857));
   return {id:it.id,url,col:col.id,campaign:strip(p['commonspace:campaign'])||col.title||'Unassigned deliveries',place,topic,country,offshore,c,
     dt:p.datetime,cloud:p['eo:cloud_cover']??0,gsd:p.gsd,offNadir:p['view:off_nadir'],sunEl:p['view:sun_elevation'],sat:p['satl:sat_id'],gen:p['satl:satellite_generation'],
-    constellation:p.constellation,product:p['satl:product_name'],level:p['processing:level']||(it.id.includes('_L1B_')?'L1B':'L1D'),order:p['satl:order_id'],epsg:p['proj:epsg'],
+    constellation:p.constellation,product:p['satl:product_name'],level:p['processing:level']||(it.id.includes('_L1B_')?'L1B':'L1D'),order:p['satl:order_id'],epsg:String(p['proj:code']||p['proj:epsg']||'').replace(/^EPSG:/,''),
     bands:((A.analytic||{})['eo:bands']||[]).map(b=>b.common_name),fp:it.geometry.coordinates[0],files,
-    cog:A.cog?abs(A.cog.href,url):null,
+    cog:cogA?abs(cogA.href,url):null,
     thumb:A.thumbnail?abs(A.thumbnail.href,url):'',preview:A.preview?abs(A.preview.href,url):(A.thumbnail?abs(A.thumbnail.href,url):'')};
+}
+// stac-geoparquet row -> STAC item shape (geometry as GeoJSON, plain numbers, ISO dates)
+const ITEM_COLS=new Set(['type','stac_version','stac_extensions','id','geometry','bbox','links','assets','collection']);
+const plain=v=>typeof v==='bigint'?Number(v):v instanceof Date?v.toISOString():Array.isArray(v)?v.map(plain):v&&typeof v==='object'&&!(v instanceof Uint8Array)?Object.fromEntries(Object.entries(v).filter(([,x])=>x!=null).map(([k,x])=>[k,plain(x)])):v;
+function wkbPolygon(b){
+  const dv=new DataView(b.buffer,b.byteOffset,b.byteLength),le=dv.getUint8(0)===1,t=dv.getUint32(1,le)%1000;let o=5;
+  const ring=()=>{const n=dv.getUint32(o,le);o+=4;const r=[];for(let i=0;i<n;i++){r.push([dv.getFloat64(o,le),dv.getFloat64(o+8,le)]);o+=16}return r};
+  const poly=()=>{const n=dv.getUint32(o,le);o+=4;return Array.from({length:n},ring)};
+  if(t===3)return {type:'Polygon',coordinates:poly()};
+  if(t===6){const n=dv.getUint32(o,le);o+=4;const ps=[];for(let i=0;i<n;i++){o+=5;ps.push(poly())}return {type:'Polygon',coordinates:ps[0]}}
+  throw new Error('unsupported geometry type '+t);
+}
+async function loadParquet(colUrl,col){
+  const pa=Object.values(col.assets||{}).find(a=>(a.roles||[]).includes('collection-mirror'));
+  if(!pa)throw new Error('no items.parquet for '+col.id);
+  const [{asyncBufferFromUrl,parquetReadObjects},{compressors}]=await (window.__hyparquet??=Promise.all([
+    import('https://cdn.jsdelivr.net/npm/hyparquet@1.35.1/+esm'),
+    import('https://cdn.jsdelivr.net/npm/hyparquet-compressors@1.1.5/+esm')]));
+  const rows=await parquetReadObjects({file:await asyncBufferFromUrl({url:abs(pa.href,colUrl)}),compressors});
+  return rows.map(r=>{
+    const g=r.geometry instanceof Uint8Array?wkbPolygon(r.geometry):r.geometry;
+    const properties=plain(Object.fromEntries(Object.entries(r).filter(([k,v])=>!ITEM_COLS.has(k)&&v!=null)));
+    const it={id:r.id,geometry:g,properties,assets:plain(r.assets||{})};
+    return toScene(it,abs(`./${r.id}/${r.id}.json`,colUrl),col);
+  });
 }
 async function load(){
   const say=t=>{const l=$('#loading');if(l)l.textContent=t};
@@ -420,9 +447,19 @@ async function load(){
   for(const l of cat.links||[]){if(/README/i.test(l.href))$('#catlink').href=abs(l.href,CATALOG);if(/AGENTS/i.test(l.href))$('#agentlink').href=abs(l.href,CATALOG)}
   if($('#catlink').getAttribute('href')==='#')$('#catlink').href=CATALOG;
   const cols=await Promise.all(cat.links.filter(l=>l.rel==='child').map(async l=>{const u=abs(l.href,CATALOG);return {u,j:await getJ(u)}}));
-  const jobs=cols.flatMap(({u,j})=>j.links.filter(l=>l.rel==='item').map(l=>({u:abs(l.href,u),col:j})));
-  let done=0;say(`Loading ${jobs.length} images…`);
-  S=(await Promise.all(jobs.map(async({u,col})=>{const it=await getJ(u);done++;say(`Loading images… ${done} of ${jobs.length}`);return toScene(it,u,col)}))).sort((a,b)=>b.dt.localeCompare(a.dt));
+  // Portolan: each collection mirrors all its items in one stac-geoparquet file. Read that
+  // (one request per collection); fall back to crawling item JSON if it fails.
+  let scenes=null;
+  if(!QS.has('json')){
+    try{say('Loading the catalog…');scenes=(await Promise.all(cols.map(({u,j})=>loadParquet(u,j)))).flat()}
+    catch(e){console.warn('GeoParquet load failed, reading STAC JSON instead:',e);scenes=null}
+  }
+  if(!scenes){
+    const jobs=cols.flatMap(({u,j})=>j.links.filter(l=>l.rel==='item').map(l=>({u:abs(l.href,u),col:j})));
+    let done=0;say(`Loading ${jobs.length} images…`);
+    scenes=await Promise.all(jobs.map(async({u,col})=>{const it=await getJ(u);done++;say(`Loading images… ${done} of ${jobs.length}`);return toScene(it,u,col)}));
+  }
+  S=scenes.sort((a,b)=>b.dt.localeCompare(a.dt));
   renderStats();renderControls();renderGrid();if(mapReady)fitAll();fromHash();
 }
 try{initMap()}catch(e){$('#map').innerHTML=`<p style="padding:20px">The map couldn't start (${esc(e.message)}).</p>`}
