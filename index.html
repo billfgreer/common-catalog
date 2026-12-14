@@ -219,6 +219,15 @@ details>summary .sec-h::after{content:"+";font:700 16px var(--font-mono);color:v
 details[open]>summary .sec-h::after{content:"−"}
 .credit{font:700 10px/1 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cs-mute);margin-top:24px}
 #lb{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;cursor:zoom-out}
+#about{position:fixed;inset:0;z-index:31;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:6vh 16px}
+#about.open{display:flex}
+.aboutbox{position:relative;background:var(--cs-white);border:2px solid var(--cs-ink);max-width:720px;width:100%;padding:32px 32px 28px;color:var(--cs-body);font-size:15px;line-height:1.55}
+.aboutbox h2{font-size:24px;margin:0 0 14px}.aboutbox h3{font:700 12px/1.2 var(--font-mono);letter-spacing:.16em;margin:24px 0 10px}
+.aboutbox p{margin:0 0 12px}.aboutbox ul{margin:0 0 12px;padding-left:20px}.aboutbox li{margin:0 0 6px}
+.aboutbox code{font:12px var(--font-mono);background:var(--cs-sand);padding:1px 4px}
+.aboutbox a{color:var(--cs-ink);text-decoration-color:var(--cs-magenta);text-underline-offset:3px}
+#aboutx{position:absolute;top:12px;right:12px;border:0;background:none;cursor:pointer;font:700 11px var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cs-ink)}
+#aboutx:hover{background:var(--cs-yellow)}
 #lb.open{display:flex}#lb img{max-width:96%;max-height:96%;object-fit:contain;background:var(--cs-white)}
 #lb span{position:absolute;left:12px;bottom:12px;background:var(--cs-white);color:var(--cs-ink);padding:5px 10px;font:700 11px var(--font-mono);letter-spacing:.12em;text-transform:uppercase}
 body.viewing{overflow:hidden}
@@ -233,7 +242,7 @@ body.viewing{overflow:hidden}
 <div class="wrap">
   <div class="top">
     <img class="logo" src="logo.svg" alt="Common Space">
-    <nav class="nav" aria-label="About the data"><a href="#" id="catlink">About the data</a><a href="#" id="agentlink">AGENTS.md</a><a href="https://spec.portolan-sdi.org/v0.3.0/" target="_blank" rel="noopener">Portolan spec</a></nav>
+    <nav class="nav" aria-label="About the data"><a href="#about" id="catlink">About the data</a><a href="AGENTS.md" id="agentlink" title="How AI agents can read this catalog">AGENTS.md</a><a href="https://spec.portolan-sdi.org/v0.3.0/" target="_blank" rel="noopener">Portolan spec</a></nav>
   </div>
   <header class="hero">
     <div>
@@ -308,6 +317,7 @@ body.viewing{overflow:hidden}
   <div class="ov basemaps" id="basemaps" role="group" aria-label="Basemap"><button data-b="light">Light</button><button data-b="streets">Streets</button><button data-b="none">None</button></div>
   <div class="ov readout" id="readout" aria-hidden="true"></div>
 </div></div>
+<div id="about" role="dialog" aria-modal="true" aria-label="About the data"><div class="aboutbox"><button type="button" id="aboutx">Close ×</button><div id="abouttext">Loading…</div></div></div>
 <div id="lb" role="dialog" aria-label="Preview"><img id="lbimg" alt=""><span>Imagery: Satellogic · Esc to close</span></div>
 
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
@@ -576,7 +586,36 @@ $('#zoomto').onclick=()=>{const s=S.find(x=>x.id===cur);if(s&&mapReady)map.fitBo
 $('#detail').onclick=()=>{const s=S.find(x=>x.id===cur);if(s&&mapReady)map.easeTo({center:map.getBounds().contains(s.c)&&map.getZoom()>12?map.getCenter():s.c,zoom:18})};
 $('#op').oninput=e=>{if(!mapReady)return;const v=+e.target.value/100;for(const id of ['img-cog','img-prev'])if(map.getLayer(id))map.setPaintProperty(id,'raster-opacity',v)};
 $('#lb').onclick=()=>$('#lb').classList.remove('open');
+// "About the data": the catalog's README, read in the background and shown here, so no storage address is on show
+const mdEsc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function mdInline(t){return mdEsc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/(https:\/\/[^\s)<]+[^\s)<.,:;])/g,u=>/amazonaws\.com/.test(u)?'':`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https:\/\//,'')}</a>`)}
+function md(text){
+  const out=[];let list=null,para=[];
+  const flush=()=>{if(para.length){out.push(`<p>${mdInline(para.join(' '))}</p>`);para=[]}if(list){out.push(`<ul>${list.map(i=>`<li>${mdInline(i)}</li>`).join('')}</ul>`);list=null}};
+  for(const line of text.split('\n')){
+    if(/^#\s/.test(line)){flush();out.push(`<h2>${mdInline(line.slice(2))}</h2>`)}
+    else if(/^##\s/.test(line)){flush();out.push(`<h3>${mdInline(line.slice(3))}</h3>`)}
+    else if(/^- /.test(line)){if(para.length)flush();(list=list||[]).push(line.slice(2))}
+    else if(/^\s+\S/.test(line)&&list)list[list.length-1]+=' '+line.trim();
+    else if(!line.trim())flush();
+    else{if(list)flush();para.push(line.trim())}
+  }
+  flush();return out.join('');
+}
+let aboutLoaded=false;
+async function openAbout(){
+  $('#about').classList.add('open');$('#aboutx').focus();
+  if(aboutLoaded)return;
+  try{const r=await fetch(abs('./README.md',CATALOG));if(!r.ok)throw 0;$('#abouttext').innerHTML=md(await r.text());aboutLoaded=true}
+  catch{$('#abouttext').textContent='Could not load the description right now. Please try again in a moment.'}
+}
+const closeAbout=()=>{$('#about').classList.remove('open');if(location.hash==='#about')history.replaceState(null,'',location.pathname+location.search)};
+$('#catlink').onclick=e=>{e.preventDefault();history.replaceState(null,'','#about');openAbout()};
+$('#aboutx').onclick=closeAbout;
+$('#about').onclick=e=>{if(e.target.id==='about')closeAbout()};
+if(location.hash==='#about')setTimeout(openAbout);   // after the rest of the script has set up
 addEventListener('keydown',e=>{
+  if($('#about').classList.contains('open')){if(e.key==='Escape')closeAbout();return}
   if($('#lb').classList.contains('open')){if(e.key==='Escape')$('#lb').classList.remove('open');return}
   if(!cur||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
   if(e.key==='Escape')$('#back').click();if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1);
@@ -661,8 +700,6 @@ async function load(){
   const say=t=>{const l=$('#loading');if(l)l.textContent=t};
   const [cat,ctryJ]=await Promise.all([getJ(CATALOG),getJ('countries.json')]);
   countries=ctryJ.features;
-  for(const l of cat.links||[]){if(/README/i.test(l.href))$('#catlink').href=abs(l.href,CATALOG);if(/AGENTS/i.test(l.href))$('#agentlink').href=abs(l.href,CATALOG)}
-  if($('#catlink').getAttribute('href')==='#')$('#catlink').href=CATALOG;
   const cols=await Promise.all(cat.links.filter(l=>l.rel==='child').map(async l=>{const u=abs(l.href,CATALOG);return {u,j:await getJ(u)}}));
   // Portolan: each collection mirrors all its items in one stac-geoparquet file. Read that
   // (one request per collection); fall back to crawling item JSON if it fails.
