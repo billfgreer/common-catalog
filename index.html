@@ -55,6 +55,8 @@ button,select,input{font:inherit;font-size:16px;color:var(--cs-ink)}
 .btn:disabled{background:var(--cs-line);border-color:var(--cs-line);color:var(--cs-mute);cursor:not-allowed}
 .btn:disabled .go{display:none}
 .btn.sm{min-height:36px;padding:0 12px;font-size:11px}
+.seg.view{height:36px}.seg.view button{padding:0 12px;font-size:10px;letter-spacing:.1em}
+.irkey{flex-basis:100%;margin:2px 4px 0;font:700 10px/1.4 var(--font-mono);letter-spacing:.06em;color:var(--cs-mute)}
 
 /* ---------------- header: compact so the imagery starts high */
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:14px 12px;border-bottom:2px solid var(--cs-ink)}
@@ -151,7 +153,6 @@ footer p{margin:0 0 8px;max-width:100ch}
 .basemaps button[aria-pressed=true]{background:var(--cs-ink);color:var(--cs-white)}
 .readout{left:50%;transform:translateX(-50%);bottom:30px;padding:0 10px;height:30px;display:flex;align-items:center;gap:14px;font:700 11px/1 var(--font-mono);letter-spacing:.06em;color:var(--cs-ink);white-space:nowrap;pointer-events:none}
 .readout em{font-style:normal;color:var(--cs-mute)}
-.readout .hi{background:var(--cs-yellow);padding:2px 4px}
 @media(max-width:700px){.readout{display:none}}
 
 /* ---------------- image viewer: imagery gets the screen */
@@ -208,6 +209,11 @@ footer p{margin:0 0 8px;max-width:100ch}
 .pub{display:inline-flex;align-items:center;gap:5px;font:700 9px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cs-mute);margin-top:3px}
 .pub i{width:7px;height:7px;border-radius:50%;background:var(--cs-line)}
 .pub.on i{background:var(--cs-cyan);outline:1px solid var(--cs-ink)}
+.product{margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--cs-line)}
+.product .plabel{font:700 10px/1.5 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--cs-mute);margin-bottom:4px}
+.product>div{margin:0}.product b{color:var(--cs-ink)}.product .chip{margin-left:6px;vertical-align:middle}
+.product p{margin:8px 0 6px;font-size:13px;line-height:1.5;color:var(--cs-body)}
+.product small{display:block;font-size:11px;color:var(--cs-mute)}.product small a{color:var(--cs-ink)}
 .meta{display:grid;grid-template-columns:minmax(110px,auto) 1fr;font-size:13px;margin:0;border-top:2px solid var(--cs-ink)}
 .meta dt,.meta dd{padding:6px 0;border-bottom:1px solid var(--cs-line-faint)}
 .meta dt{font:700 10px/1.5 var(--font-mono);letter-spacing:.06em;color:var(--cs-mute);padding-right:10px;overflow-wrap:anywhere}
@@ -306,7 +312,9 @@ body.viewing{overflow:hidden}
       <div class="mtools" id="mtools">
         <button class="btn sm" id="zoomto">Whole image</button>
         <button class="btn sm k" id="detail">Full detail <span class="go">&gt;&gt;</span></button>
+        <div class="seg view" id="view" role="group" aria-label="Colours" hidden><button data-v="rgb" aria-pressed="true">Natural color</button><button data-v="cir" aria-pressed="false" title="Color infrared: near-infrared shown as red, so healthy plants look bright red and water looks dark">Infrared</button></div>
         <label>Opacity <input id="op" type="range" min="0" max="100" value="100"></label>
+        <p class="irkey" id="irkey" hidden>Infrared: plants red · water dark · buildings and bare ground grey</p>
       </div>
     </div>
     <aside class="vpanel" id="vpanel" aria-live="polite"></aside>
@@ -345,7 +353,7 @@ const angleWord=a=>a<10?'Looking almost straight down':a<25?'Slight angle':'Stee
 const detailWord=g=>g<=0.75?'Cars, small buildings and roads are visible':'Buildings and roads are visible';
 const area=fp=>{const lat=fp[0][1]*Math.PI/180;let a=0;for(let i=0;i<fp.length-1;i++)a+=fp[i][0]*fp[i+1][1]-fp[i+1][0]*fp[i][1];return Math.abs(a/2)*111.32*111.32*Math.cos(lat)};
 const localTime=(s,lon)=>{const d=new Date(s);let h=(d.getUTCHours()+d.getUTCMinutes()/60+lon/15+24)%24;return `${Math.floor(h)}:${String(Math.round((h%1)*60)%60).padStart(2,'0')}`};
-const FILES=[[/cogs\/.*\.tif$/,'Natural color, cloud-optimized','COG for QGIS or the browser'],[/_VISUAL_0\.tif$/,'Natural-color image','GeoTIFF, what the eye sees'],[/_TOA_0\.tif$/,'Analytic image, 4 bands','GeoTIFF with near-infrared, for analysis'],[/_CLOUD_0\.tif$/,'Cloud mask','GeoTIFF showing where clouds are'],[/_preview\.png$/,'Preview picture','PNG'],[/_thumbnail\.png$/,'Thumbnail','PNG'],[/_metadata_stac\.geojson$/,'Satellogic catalog record','STAC GeoJSON'],[/_metadata_iso\.xml$/,'Metadata','ISO 19115 XML'],[/_footprint\.kml$/,'Outline for Google Earth','KML'],[/_manifest\.txt$/,'Checksum list','Proves files are unaltered'],[/\.sig$/,'Checksum signature','Satellogic signature'],[/_solar_and_viewing_angles\.geojson$/,'Sun and camera angles','GeoJSON'],[/_toa_factors\.geojson$/,'Calibration factors','GeoJSON'],[/_VISUAL\.vrt$/,'Natural-color index','VRT'],[/_TOA\.vrt$/,'Analytic index','VRT'],[/_CLOUD\.vrt$/,'Cloud mask index','VRT']];
+const FILES=[[/cogs\/.*_cir\.tif$/,'Color infrared, cloud-optimized','COG, plants show red'],[/cogs\/.*\.tif$/,'Natural color, cloud-optimized','COG for QGIS or the browser'],[/_VISUAL_0\.tif$/,'Natural-color image','GeoTIFF, what the eye sees'],[/_TOA_0\.tif$/,'Analytic image, 4 bands','GeoTIFF with near-infrared, for analysis'],[/_CLOUD_0\.tif$/,'Cloud mask','GeoTIFF showing where clouds are'],[/_preview\.png$/,'Preview picture','PNG'],[/_thumbnail\.png$/,'Thumbnail','PNG'],[/_metadata_stac\.geojson$/,'Satellogic catalog record','STAC GeoJSON'],[/_metadata_iso\.xml$/,'Metadata','ISO 19115 XML'],[/_footprint\.kml$/,'Outline for Google Earth','KML'],[/_manifest\.txt$/,'Checksum list','Proves files are unaltered'],[/\.sig$/,'Checksum signature','Satellogic signature'],[/_solar_and_viewing_angles\.geojson$/,'Sun and camera angles','GeoJSON'],[/_toa_factors\.geojson$/,'Calibration factors','GeoJSON'],[/_VISUAL\.vrt$/,'Natural-color index','VRT'],[/_TOA\.vrt$/,'Analytic index','VRT'],[/_CLOUD\.vrt$/,'Cloud mask index','VRT']];
 const fileName=p=>{for(const [r,n,d] of FILES)if(r.test(p))return [n,d];return [p.split('/').pop(),'']};
 const isPublic=h=>/\/cogs\/|_thumbnail\.png$|_preview\.png$|\.json$/.test(h);
 
@@ -409,13 +417,10 @@ let basemap=(()=>{try{return localStorage.getItem('cc-basemap')}catch(e){}})()||
 function setBasemap(k){basemap=k;try{localStorage.setItem('cc-basemap',k)}catch(e){}for(const b of $('#basemaps').children)b.setAttribute('aria-pressed',b.dataset.b===k);if(map)map.setStyle(BASEMAPS[k])}
 $('#basemaps').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.b!==basemap)setBasemap(b.dataset.b)};
 for(const b of $('#basemaps').children)b.setAttribute('aria-pressed',b.dataset.b===basemap);
-// live readout: cursor position, zoom, and how the screen compares with the image's native detail
+// live readout: cursor position and zoom (no screen resolution: worked out from zoom it was misleading)
 function readout(lnglat){
-  if(!map)return;const c=lnglat||map.getCenter(),z=map.getZoom(),mpp=78271.517*Math.cos(c.lat*Math.PI/180)/2**z;
-  const s=cur&&S.find(x=>x.id===cur), native=s&&s.cog&&s.gsd;
-  const res=mpp>=1?`${mpp<10?mpp.toFixed(1):Math.round(mpp)} m/px`:`${Math.round(mpp*100)} cm/px`;
-  const tag=native?(mpp<=s.gsd*1.05?'<span class="hi">Native detail</span>':`<em>${(mpp/s.gsd).toFixed(mpp/s.gsd<10?1:0)}× zoomed out</em>`):'';
-  $('#readout').innerHTML=`<span>${Math.abs(c.lat).toFixed(5)}°${c.lat>=0?'N':'S'} ${Math.abs(c.lng).toFixed(5)}°${c.lng>=0?'E':'W'}</span><em>Z ${z.toFixed(1)}</em><span>${res}</span>${tag}`;
+  if(!map)return;const c=lnglat||map.getCenter(),z=map.getZoom();
+  $('#readout').innerHTML=`<span>${Math.abs(c.lat).toFixed(5)}°${c.lat>=0?'N':'S'} ${Math.abs(c.lng).toFixed(5)}°${c.lng>=0?'E':'W'}</span><em>Z ${z.toFixed(1)}</em>`;
 }
 function placeMap(box){const m=$('#map');if(m.parentElement!==$(box))$(box).appendChild(m);ensureMap();map.resize()}
 function ensureMap(){
@@ -451,13 +456,20 @@ function updateMapData(list){if(!mapReady||!map.getSource('fp'))return;shown=lis
 function fitAll(){if(!mapReady||!shown.length)return;const b=new maplibregl.LngLatBounds();shown.forEach(s=>b.extend(s.c));map.fitBounds(b,{padding:60,maxZoom:6,duration:0})}
 function markSel(){if(!map.getSource('fp'))return;for(const [i,id] of FP_ID)map.setFeatureState({source:'fp',id:i},{sel:id===cur})}
 function bboxOf(s){const xs=s.fp.map(p=>p[0]),ys=s.fp.map(p=>p[1]);return [[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]]}
+// Natural color or color infrared; the choice carries over from image to image
+let viewMode=(()=>{try{return localStorage.getItem('cc-view')}catch(e){}})()==='cir'?'cir':'rgb';
+$('#view').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===viewMode)return;viewMode=b.dataset.v;
+  try{localStorage.setItem('cc-view',viewMode)}catch(e){}const s=cur&&S.find(x=>x.id===cur);if(s)showOnMap(s,false)};
 function clearImagery(){for(const id of ['img-cog','img-prev']){if(map.getLayer(id))map.removeLayer(id);if(map.getSource(id))map.removeSource(id)}}
 function showOnMap(s,fit=true){
   if(!mapReady||!s||!map.getSource('fp'))return;
   clearImagery();markSel();
   const op=+$('#op').value/100;
+  const ir=viewMode==='cir'&&s.cir;
+  $('#view').hidden=!s.cir;$('#irkey').hidden=!ir;
+  for(const b of $('#view').children)b.setAttribute('aria-pressed',b.dataset.v===(ir?'cir':'rgb'));
   if(s.cog){
-    map.addSource('img-cog',{type:'raster',url:'cog://'+s.cog,tileSize:256});
+    map.addSource('img-cog',{type:'raster',url:'cog://'+(ir?s.cir:s.cog),tileSize:256});
     map.addLayer({id:'img-cog',type:'raster',source:'img-cog',paint:{'raster-opacity':op,'raster-fade-duration':150}},'fp-line');
   }else if(s.level==='L1D'&&s.preview){
     const [[w,so],[e,n]]=bboxOf(s);
@@ -505,8 +517,8 @@ function step(d){const l=filtered(),i=l.findIndex(x=>x.id===cur);if(!l.length)re
 const secH=(n,t)=>`<div class="sec-h"><span class="n">${n}</span><h3>${t}</h3><hr></div>`;
 function renderPanel(s){
   const total=s.files.reduce((t,f)=>t+(f.size||0),0);
-  const cogF=s.files.find(f=>/\/cogs\//.test(f.href));
-  const banner=s.cog?`<div class="banner live"><span class="label">/// Live</span><span>Streaming at full resolution. Zoom in until the readout says <b>Native detail</b>.</span></div>`
+  const cogF=s.files.find(f=>f.href===s.cog), cirF=s.cir&&s.files.find(f=>f.href===s.cir);
+  const banner=s.cog?`<div class="banner live"><span class="label">/// Live</span><span>Streaming at full resolution. Zoom in to see every detail.</span></div>`
     :s.level==='L1B'?`<div class="banner warn"><span class="label">/// Raw</span><span>Not yet lined up with the map, so it's shown as a picture. The outline marks roughly where it is.</span></div>`
     :`<div class="banner warn"><span class="label">/// Preview</span><span>Showing a preview on the map. The full-resolution version is being prepared.</span></div>`;
   const files=[...s.files].sort((a,b)=>(b.size||0)-(a.size||0));
@@ -518,6 +530,7 @@ function renderPanel(s){
     <div class="sec">${secH('01','Download')}
       <div class="dl">
         ${s.cog?`<a class="btn y" href="${esc(s.cog)}" download>Full-res image <small>COG · ${cogF&&cogF.size?esc(size(cogF.size)):'GeoTIFF'}</small><span class="go">&gt;&gt;</span></a>`:''}
+        ${s.cir?`<a class="btn" href="${esc(s.cir)}" download>Infrared image <small>COG · ${cirF&&cirF.size?esc(size(cirF.size)):'GeoTIFF'}</small><span class="go">&gt;&gt;</span></a>`:''}
         <button class="btn k" data-dl="item">Metadata <small>STAC · JSON</small><span class="go">&gt;&gt;</span></button>
         <button class="btn" data-dl="footprint">Footprint <small>GeoJSON</small><span class="go">&gt;&gt;</span></button>
         ${s.preview?`<a class="btn" href="${esc(s.preview)}" download>Preview picture <small>PNG</small><span class="go">&gt;&gt;</span></a>`:''}
@@ -534,9 +547,9 @@ function renderPanel(s){
         <div><dt>Area</dt><dd>${Math.round(area(s.fp))} km²<small>${s.c[1].toFixed(4)}, ${s.c[0].toFixed(4)}</small></dd></div>
         <div><dt>Camera</dt><dd>${Math.round(s.offNadir)}° off vertical<small>${esc(angleWord(s.offNadir))}</small></dd></div>
         <div><dt>Sun</dt><dd>${Math.round(s.sunEl)}° elevation<small>${s.sunEl>45?'High sun, short shadows':'Lower sun, longer shadows'}</small></dd></div>
-        <div><dt>Type</dt><dd>${s.level==='L1D'?'Map-ready':'Raw'} · ${esc(s.level)}<small>${s.level==='L1D'?'Orthorectified, lined up with the map':'Not orthorectified; for specialists'}</small></dd></div>
         <div><dt>Satellite</dt><dd>${esc(String(s.sat||'').replace('newsat','NewSat '))}<small>Satellogic ${esc(s.gen||'')}${s.bands.length?` · ${esc(s.bands.join(', ').replace('nir','NIR'))}`:''}</small></dd></div>
       </dl>
+      ${productInfo(s)}
     </div>
 
     <details class="sec" open><summary>${secH('03',`Files · ${files.length} · ${esc(size(total))}`)}</summary>
@@ -653,6 +666,23 @@ function whereIs(c){
   let best=1e9;for(const k of countries){if(!k.geometry)continue;const g=k.geometry,ps=g.type==='Polygon'?[g.coordinates]:g.coordinates;for(const p of ps)for(const pt of p[0]){const d=d3.geoDistance(c,pt);if(d<best){best=d;hit=k}}}
   return [hit?hit.properties.n:null,true];
 }
+// Satellogic imagery products, in plain words (source: developers.satellogic.com, processing levels, Nov 2026)
+const PRODUCTS={
+  L1D_SR:{name:'Ortho Super-resolution',tag:'Map-ready',sr:true},
+  L1D:{name:'Ortho',tag:'Map-ready'},
+  L1B:{name:'L1 Basic, also called QuickView',tag:'Raw'}
+};
+function productInfo(s){
+  const P=PRODUCTS[s.product]||PRODUCTS[s.level]||{name:s.product,tag:s.level==='L1B'?'Raw':'Map-ready'};
+  const mk5=/V$/.test(s.gen||'')&&!/IV$/.test(s.gen||''), gen=mk5?'Mark V':'Mark IV';
+  const corr='Satellogic corrects the brightness of each pixel (radiometric correction) and lines up the four colour bands: blue, green, red and near-infrared.';
+  let text;
+  if(s.product==='L1B'||(!PRODUCTS[s.product]&&s.level==='L1B'))
+    text=`${corr} The image is placed on the ground only roughly (within about 30 m) and is not orthorectified, so hills and the camera angle still distort it and it does not line up exactly with the map. It keeps the camera's native detail, about ${mk5?'70 cm':'1 m'} per pixel on a ${gen} satellite. Satellogic uses this level for rapid response and for browsing its archive.`;
+  else
+    text=`${corr} It is then placed precisely on the ground and orthorectified: distortion from hills and the camera angle is removed, so it lines up with the map and can be measured.${P.sr?` A super-resolution step then sharpens it with a machine learning model, from ${mk5?'70 cm to 50 cm':'1 m to 70 cm'} per pixel on a ${gen} satellite. The finer detail comes from Satellogic's algorithm, not from the camera alone.`:` Pixels are ${mk5?'70 cm':'1 m'} on a ${gen} satellite.`}`;
+  return `<div class="product"><div class="plabel">Imagery product</div><div><b>${esc(P.name)} · ${esc(s.product||s.level)}</b> <span class="chip ${P.tag==='Raw'?'raw':''}"><i></i>${P.tag}</span><p>${esc(text)}</p><small>Satellogic product${s.productVersion?` version ${esc(s.productVersion)}`:''} · <a href="https://developers.satellogic.com/data/introduction.html" target="_blank" rel="noopener">Satellogic's product guide</a></small></div></div>`;
+}
 function toScene(it,url,col){
   const p=it.properties,ring=it.geometry.coordinates[0].slice(0,-1);
   const c=[ring.reduce((t,q)=>t+q[0],0)/ring.length,ring.reduce((t,q)=>t+q[1],0)/ring.length];
@@ -667,8 +697,9 @@ function toScene(it,url,col){
   return {id:it.id,url,col:col.id,place,topic,country,offshore,c,
     dt:p.datetime,cloud:p['eo:cloud_cover']??0,gsd:p.gsd,offNadir:p['view:off_nadir'],sunEl:p['view:sun_elevation'],sat:p['satl:sat_id'],gen:p['satl:satellite_generation'],
     constellation:p.constellation,level:p['processing:level']||(it.id.includes('_L1B_')?'L1B':'L1D'),
+    product:p['satl:product_name']||(it.id.includes('_SR_')?'L1D_SR':it.id.includes('_L1B_')?'L1B':'L1D'),productVersion:p['satl:product_version'],
     bands:((A.analytic||{})['eo:bands']||[]).map(b=>b.common_name),fp:it.geometry.coordinates[0],files,
-    cog:cogA?abs(cogA.href,url):null,
+    cog:cogA?abs(cogA.href,url):null,cir:A.cir?abs(A.cir.href,url):null,
     thumb:A.thumbnail?abs(A.thumbnail.href,url):'',preview:A.preview?abs(A.preview.href,url):(A.thumbnail?abs(A.thumbnail.href,url):'')};
 }
 // stac-geoparquet row -> STAC item shape (geometry as GeoJSON, plain numbers, ISO dates)
